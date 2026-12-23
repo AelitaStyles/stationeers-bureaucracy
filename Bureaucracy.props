@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+	<PropertyGroup>
+		<ModID>bureaucracy</ModID>
+		<AssemblyName>Bureaucracy</AssemblyName>
+		<Description>PC Motherboard with retro workstation OS, separate sidecar VFS, formatted Data Disks, office/engineering apps, packet-radio file transfer, and Notebook/Calculator Tablet Cartridges.</Description>
+		<StationeersDirectory></StationeersDirectory>
+	</PropertyGroup>
+</Project>

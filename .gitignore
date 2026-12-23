@@ -1,0 +1,44 @@
+# Build outputs
+bin/
+obj/
+
+# Game-derived & licensed assets, dumps, and built outputs (not redistributed in source control)
+Assets/Raw/
+Assets/Source/*
+!Assets/Source/.gitkeep
+Assets/Build/*
+!Assets/Build/.gitkeep
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Auto-generated version file
+VersionInfo.g.cs
+
+# NuGet
+packages/
+*.nupkg
+*.snupkg
+
+# IDE & editor files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.sln.docstates
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Unity metadata
+*.meta
+
+# Blender backups
+*.blend1
+*.blend2
