@@ -78,15 +78,10 @@ internal static class FilesAddressBarBuilder {
 	}
 
 	public static GameObject BuildUnformattedBanner(Transform parent, Action onFormat) {
-		GameObject banner = UiPrimitives.CreateChild(
-			parent, "FormatBanner", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-		UiPrimitives.ConfigureSlicedImage(banner.GetComponent<Image>(), ScreenAssets.FlatFill, ScreenTheme.WellFill, raycastTarget: false);
-		UiPrimitives.ConfigureHorizontalLayout(
-			banner.GetComponent<HorizontalLayoutGroup>(), spacing: 6f, padding: new RectOffset(8, 6, 3, 3), expandHeight: false, alignment: TextAnchor.MiddleLeft);
-		UiPrimitives.SetFixedHeight(banner.GetComponent<LayoutElement>(), 28f, flexibleWidth: 1f);
+		GameObject banner = ScreenLayoutBuilder.CreateWellBar(parent, "FormatBanner", height: 28f, spacing: 6f);
 
 		UiPrimitives.CreateInlineIcon(banner.transform, "DiskIcon", BureaucracyIcons.Floppy, 14f, ScreenTheme.VariantWarning);
-		TextMeshProUGUI msg = UiPrimitives.CreateLabel(banner.transform, "Unformatted Data Disk inserted", 11.5f, ScreenTheme.VariantWarning, FontStyles.Bold);
+		TextMeshProUGUI msg = UiPrimitives.CreateLabel(banner.transform, "Unformatted Data Disk", 11.5f, ScreenTheme.VariantWarning, FontStyles.Bold);
 		msg.enableWordWrapping = false;
 		msg.raycastTarget = false;
 		msg.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -231,8 +226,8 @@ internal static class FilesListRenderer {
 		}
 
 		if (entries.Count == 0 && currentDir == "/") {
-			ScreenListBuilder.CreateEmptyState(listContent, "Empty folder", "Use + buttons above to add files", BureaucracyIcons.FolderOpen, 96f);
-			return "Empty drive";
+			ScreenListBuilder.CreateEmptyState(listContent, "Empty", null, BureaucracyIcons.FolderOpen, 96f);
+			return "Empty";
 		}
 
 		for (int i = 0; i < entries.Count; i++) {
@@ -249,7 +244,7 @@ internal static class FilesListRenderer {
 		}
 
 		if (entries.Count == 0) {
-			ScreenListBuilder.CreateEmptyState(listContent, "Empty folder", "Use + buttons above to add files", BureaucracyIcons.FolderOpen, 96f);
+			ScreenListBuilder.CreateEmptyState(listContent, "Empty", null, BureaucracyIcons.FolderOpen, 96f);
 		}
 		return FormatSummary(folders, files);
 	}
@@ -260,7 +255,7 @@ internal static class FilesListRenderer {
 	}
 
 	private static string FormatSummary(int folders, int files) {
-		if (folders == 0 && files == 0) return "Empty folder";
+		if (folders == 0 && files == 0) return "Empty";
 		string fPart = folders == 1 ? "1 folder" : $"{folders} folders";
 		string nPart = files == 1 ? "1 file" : $"{files} files";
 		if (folders == 0) return nPart;
@@ -410,7 +405,7 @@ internal sealed class FilesAppView : IPcAppView {
 
 	private void OnCopyAcrossDrives() {
 		if (_selectedEntry == null || _selectedEntry.IsDirectory) {
-			SetStatus("Select a file to copy.");
+			SetStatus("Select a file.");
 			return;
 		}
 		FilesDiskActions.CopyAcrossDrives(_ctx, _onDiskDrive, _selectedEntry.FullPath, SetStatus);
@@ -511,7 +506,7 @@ internal static class FilesDiskActions {
 
 	public static void CopyAcrossDrives(PcOsContext ctx, bool fromDisk, string selectedPath, Action<string> onStatus) {
 		if (!ctx.TryGetMountedDisk(out _, out FormattedDiskInfo diskInfo)) {
-			onStatus("No formatted disk.");
+			onStatus("No disk.");
 			return;
 		}
 		string srcVol = fromDisk ? diskInfo.VolumeId : ctx.Board.VolumeId;
@@ -535,15 +530,15 @@ internal static class FilesDiskActions {
 
 	public static void PromptRelabel(PcOsContext ctx, Action<string> onStatus) {
 		if (!ctx.TryGetMountedDisk(out DataDisk disk, out FormattedDiskInfo info)) return;
-		ctx.PromptText("Relabel Data Disk", "New label", info.Label, label => {
+		ctx.PromptText("Relabel Disk", "New label", info.Label, label => {
 			BureaucracyNetwork.RequestDiskFormat(disk.ReferenceId, format: true, wipeContents: false, label);
-			onStatus($"Relabelled disk to {VfsPathHelper.SanitiseVolumeLabel(label)}");
+			onStatus($"Relabelled to {VfsPathHelper.SanitiseVolumeLabel(label)}");
 		});
 	}
 
 	public static void PromptWipe(PcOsContext ctx, Action onDone) {
 		if (!ctx.TryGetMountedDisk(out DataDisk disk, out FormattedDiskInfo info)) return;
-		ctx.PromptConfirm("Wipe Data Disk", $"Erase all files on {info.Label}?", "Wipe", () => {
+		ctx.PromptConfirm("Wipe Disk", $"Erase {info.Label}?", "Wipe", () => {
 			BureaucracyNetwork.RequestDiskFormat(disk.ReferenceId, format: true, wipeContents: true, info.Label);
 			onDone();
 		});
@@ -551,7 +546,7 @@ internal static class FilesDiskActions {
 
 	public static void PromptUnformat(PcOsContext ctx, Action onDone) {
 		if (!ctx.TryGetMountedDisk(out DataDisk disk, out FormattedDiskInfo info)) return;
-		ctx.PromptConfirm("Unformat Disk", $"Erase {info.Label} and restore standard config disk?", "Unformat", () => {
+		ctx.PromptConfirm("Unformat Disk", $"Erase {info.Label} and unformat?", "Unformat", () => {
 			BureaucracyNetwork.RequestDiskFormat(disk.ReferenceId, format: false, wipeContents: true, string.Empty);
 			onDone();
 		});

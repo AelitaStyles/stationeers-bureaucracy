@@ -84,11 +84,11 @@ internal sealed class ChatAppWidgets {
 	private static void BuildLogAndInput(ChatAppWidgets w, Func<bool> isOperational, Action<string> onSendText) {
 		(_, RectTransform logContent, _) = BureaucracyUiHelpers.CreateScrollList(w.Root.transform, height: -1f, showStepButtons: false, lcdBackdrop: true);
 
-		w.LogLabel = ScreenDisplayBuilder.CreateWrappedText(logContent, "No VHF transmissions received.", ScreenTheme.TextMuted, 11.5f);
+		w.LogLabel = ScreenDisplayBuilder.CreateWrappedText(logContent, "No messages.", ScreenTheme.TextMuted, 11.5f);
 		w.LogLabel.lineSpacing = 8f;
 
 		GameObject inputRow = BureaucracyUiHelpers.CreateRow(w.Root.transform, "SendRow", height: 26f, spacing: 5f);
-		w.MsgInput = BureaucracyUiHelpers.CreateInput(inputRow.transform, "Transmit message...", string.Empty, onSubmitted: onSendText, height: 25f, focusValidator: isOperational);
+		w.MsgInput = BureaucracyUiHelpers.CreateInput(inputRow.transform, "Message...", string.Empty, onSubmitted: onSendText, height: 25f, focusValidator: isOperational);
 		BureaucracyUiHelpers.CreateIconLabelBtn(inputRow.transform, "TX", BureaucracyIcons.Send, () => onSendText(w.MsgInput.Value), width: 58f, height: 25f, variant: ScreenVariant.Accent);
 	}
 }
@@ -157,7 +157,7 @@ internal sealed class ChatAppView : IPcAppView {
 		string formatted = ChatLogFormatter.FormatChatLog(_ctx.Board.SnapshotChatLog());
 		bool hasLog = !string.IsNullOrEmpty(formatted);
 		_ui.LogLabel.color = hasLog ? ScreenTheme.TextPrimary : ScreenTheme.TextMuted;
-		_ui.LogLabel.text = hasLog ? formatted : "No VHF transmissions received.";
+		_ui.LogLabel.text = hasLog ? formatted : "No messages.";
 	}
 
 	private string ResolveCallsign() =>

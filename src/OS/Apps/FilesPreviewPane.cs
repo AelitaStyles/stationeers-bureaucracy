@@ -121,7 +121,7 @@ internal sealed class FilesPreviewPane {
 			return;
 		}
 		if (selected.IsDirectory) {
-			ShowEmptyState(BureaucracyIcons.Folder, selected.Name, "Folder", "Open to browse");
+			ShowEmptyState(BureaucracyIcons.Folder, selected.Name, "Folder", "Folder");
 			return;
 		}
 		LoadFilePreview(volumeId, quotaBytes, selected);
@@ -144,7 +144,7 @@ internal sealed class FilesPreviewPane {
 				return;
 			}
 			string body = content.Length > MaxPreviewChars
-				? content.Substring(0, MaxPreviewChars) + "\n\n... (preview truncated)"
+				? content.Substring(0, MaxPreviewChars) + "\n\n... (truncated)"
 				: content;
 			ShowPreviewBody(FilesPreviewFormatter.Format(file.FullPath, body), muted: false, alreadyFormatted: true);
 		});

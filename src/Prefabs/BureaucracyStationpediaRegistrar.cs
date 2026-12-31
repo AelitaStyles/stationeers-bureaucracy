@@ -7,7 +7,7 @@ using Stationeers.PrefabKit;
 namespace Bureaucracy.Prefabs;
 
 /// <summary>
-/// Registers the Bureaucracy Stationpedia guide via <see cref="PrefabStationpedia"/>.
+/// Registers the Recatek rOS Stationpedia guide via <see cref="PrefabStationpedia"/>.
 /// </summary>
 internal static class BureaucracyStationpediaRegistrar {
 	public const string GuidePageKey = "BureaucracyGuidePage";
@@ -15,7 +15,7 @@ internal static class BureaucracyStationpediaRegistrar {
 	public static void Register() {
 		PrefabStationpedia.RegisterGuide(
 			GuidePageKey,
-			"Bureaucracy",
+			"Recatek Workstations",
 			BuildGuideText,
 			importantPage: true,
 			sortPriority: 10
@@ -26,38 +26,60 @@ internal static class BureaucracyStationpediaRegistrar {
 
 	private static string BuildGuideText() {
 		StringBuilder sb = new();
-		sb.AppendLine("Bureaucracy adds a workstation motherboard for Computers and Laptops, formatted removable Data Disk storage, and handheld Notebook and Calculator tablet cartridges for Delightful Diegetics.");
+		sb.Append("Recatek built the ")
+			.Append(ThingLink(PcMotherboardRegistrar.PrefabName, PcMotherboardRegistrar.DisplayName))
+			.AppendLine(" and rOS to fill a gap in the multipurpose computer market. Both became common across Stationeers Program outposts, drawing unwanted ODA scrutiny after inspectors found crews modifying the boards to pick up unsanctioned radio broadcasts.");
 		sb.AppendLine();
-		sb.AppendLine("<b>PC Motherboard</b>");
+		AppendHardwareSection(sb);
+		sb.AppendLine();
+		AppendDataDisksSection(sb);
+		sb.AppendLine();
+		AppendApplicationsSection(sb);
+		return sb.ToString().TrimEnd();
+	}
+
+	private static void AppendHardwareSection(StringBuilder sb) {
+		sb.AppendLine("<b>Hardware</b>");
 		sb.Append("- ").Append(ThingLink(PcMotherboardRegistrar.PrefabName, PcMotherboardRegistrar.DisplayName))
-			.AppendLine(" (Electronics Printer, Tier 2): Install in a Computer or Laptop to run the workstation OS with 512 KB of internal storage (C:).");
-		sb.AppendLine("- All files and formatted disk tables live in sidecar files under your world's bureaucracy/ folder rather than world.xml. Multiplayer clients load directory listings and file bodies on demand.");
-		sb.AppendLine();
-		sb.AppendLine("<b>Formatted Data Disks</b>");
-		sb.Append("- Insert a standard ").Append(ThingLink("ItemDataDisk", "Data Disk"))
-			.AppendLine(" into a Computer or Laptop running a PC Motherboard and open Files to format it as a 128 KB removable drive (D:).");
-		sb.AppendLine("- Formatted disks display their volume label in tooltips and do not trigger Console config mode while formatted.");
-		sb.AppendLine("- Use Relabel, Wipe, or Unformat in Files at any time. Unformatting erases stored files and restores the disk to a standard console config disk.");
-		sb.AppendLine();
-		sb.AppendLine("<b>Workstation Applications</b>");
-		sb.AppendLine("- <b>Files:</b> Browse nested directories on C: and D:, create folders and notes, copy files between drives, and manage Data Disks.");
-		sb.AppendLine("- <b>Code:</b> Delightful Diegetics IC10 editor with syntax highlighting, local library access, C:/D: script saving, and target selection across local and cabled IC housings.");
-		sb.AppendLine("- <b>Notes:</b> Markdown notes with clickable checklist toggles (- [ ] and - [x]) saved on C: or D:.");
-		sb.AppendLine("- <b>Calculator:</b> Standard and scientific expression evaluator with clickable history tape, Stationeers unit conversions (°C/K, kPa/MPa/atm, W/kW, J/kJ, L/m3), a PV = nRT ideal gas solver, 64-bit base converter, and HASH(\"...\") lookup.");
-		sb.AppendLine("- <b>Stationpedia:</b> Embedded in-world Stationpedia reference browser.");
-		sb.AppendLine("- <b>Chat (Optional):</b> When Loud & Clear is installed, tunes VHF frequencies and displays or transmits radio text chat.");
-		sb.AppendLine("- <b>VT10 Terminal (Optional):</b> When VT10 is installed, registers an IC10 serial terminal on the host Computer and opens a live 40x14 phosphor CRT view with soft-keys, theme presets, and command input.");
+			.AppendLine(": Runs rOS in desktop Computers and Laptops with 512 KB of internal storage (C:).");
 		if (Compat.CozyLivingCompat.IsAvailable) {
 			sb.Append("- ").Append(ThingLink(PcMotherboardRegistrar.ModdedPrefabName, PcMotherboardRegistrar.ModdedDisplayName))
-				.AppendLine(" (Bootleg Electronics Printer, Tier 2): Contraband-flashed PC Motherboard adding standalone orbital Radio and TV apps on desktop Computers wired to Passive Speakers and a locked geostationary relay dish.");
+				.Append(" (requires ")
+				.Append(ThingLink("ItemContrabandFirmwareDisk", "Contraband Firmware Disk"))
+				.AppendLine("): Modified PC Motherboard with patched rOS orbital Radio and TV receivers. Requires a desktop Computer, Passive Speakers, and a Satellite Dish locked to the Unlisted Orbital Relay.");
 		}
-		sb.AppendLine();
-		sb.AppendLine("<b>Tablet Cartridges</b>");
 		sb.Append("- ").Append(ThingLink(BureaucracyCartridgeRegistrar.NotebookPrefabName, BureaucracyCartridgeRegistrar.NotebookDisplayName))
-			.AppendLine(" (Electronics Printer, Tier 1): 64 KB Markdown notebook binder for Tablets with interactive checklist toggles.");
+			.AppendLine(": 64 KB Markdown note and checklist binder for Tablets.");
 		sb.Append("- ").Append(ThingLink(BureaucracyCartridgeRegistrar.CalculatorPrefabName, BureaucracyCartridgeRegistrar.CalculatorDisplayName))
-			.AppendLine(" (Electronics Printer, Tier 1): Handheld standard and scientific calculator with clickable history tape.");
-		return sb.ToString().TrimEnd();
+			.AppendLine(": Standard and scientific calculator for Tablets.");
+	}
+
+	private static void AppendDataDisksSection(StringBuilder sb) {
+		sb.AppendLine("<b>Removable Data Disks</b>");
+		sb.Append("- Insert a ").Append(ThingLink("ItemDataDisk", "Data Disk"))
+			.AppendLine(" and open Files to format it as a 128 KB removable drive (D:).");
+		sb.AppendLine("- Formatted disks skip Console config mode until unformatted.");
+		sb.AppendLine("- Relabel, Wipe, or Unformat in Files. Unformatting erases stored files and restores normal Console config use.");
+	}
+
+	private static void AppendApplicationsSection(StringBuilder sb) {
+		sb.AppendLine("<b>rOS Applications</b>");
+		sb.AppendLine("- <b>Files:</b> Browse C: and D:, copy files between drives, and manage Data Disks.");
+		sb.AppendLine("- <b>Code:</b> IC10 editor with C:/D: storage and deployment to local or cabled IC housings.");
+		sb.AppendLine("- <b>Notes:</b> Markdown notes with interactive checklists (- [ ] and - [x]).");
+		sb.AppendLine("- <b>Calculator:</b> Standard/scientific evaluation, unit conversions, PV = nRT gas solver, 64-bit base converter, and HASH(\"...\") lookup.");
+		sb.AppendLine("- <b>Stationpedia:</b> Built-in reference browser.");
+		if (Compat.LoudAndClearCompat.IsAvailable) {
+			sb.AppendLine("- <b>Chat:</b> VHF radio text messaging across Comms Masts and linked Satellite Dishes.");
+		}
+		if (Compat.Vt10Compat.IsAvailable) {
+			sb.AppendLine("- <b>VT10:</b> 40x14 IC10 serial terminal on desktop Computers ({LINK:Vt10SerialTerminalsGuide;Recatek VT Terminals}).");
+		}
+		if (Compat.CozyLivingCompat.IsAvailable) {
+			sb.Append("- <b>Radio & TV:</b> Orbital broadcast receivers on a ")
+				.Append(ThingLink(PcMotherboardRegistrar.ModdedPrefabName, PcMotherboardRegistrar.ModdedDisplayName))
+				.AppendLine(" in a desktop Computer.");
+		}
 	}
 
 	private static string ThingLink(string prefabName, string fallbackLabel) =>

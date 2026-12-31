@@ -146,7 +146,7 @@ internal static class CalculatorEngineeringBuilder {
 		BureaucracyUiHelpers.CreateBtn(solveRow2.transform, "Solve n", () => onSolveGas(GasSolveTarget.Moles), width: -1f, height: 25f, flexWidth: true, variant: ScreenVariant.Info);
 		BureaucracyUiHelpers.CreateBtn(solveRow2.transform, "Solve T", () => onSolveGas(GasSolveTarget.TemperatureKelvin), width: -1f, height: 25f, flexWidth: true, variant: ScreenVariant.Info);
 
-		TextMeshProUGUI gasOutput = ScreenDisplayBuilder.CreateResultWell(left, "RESULT", "Choose a variable to solve", height: -1f);
+		TextMeshProUGUI gasOutput = ScreenDisplayBuilder.CreateResultWell(left, "RESULT", "---", height: -1f);
 
 		BureaucracyUiHelpers.CreateLabel(right, "UNIT CONVERTER", 11f, muted: true, bold: true);
 		ScreenInlineInput convInput = ScreenFormHelpers.CreateHorizontalField(right, "Value", "20", focusValidator);

@@ -372,7 +372,7 @@ internal sealed class CalculatorKeypadPanel {
 	private void RebuildHistory() {
 		BureaucracyUiHelpers.ClearChildren(_ui.HistoryContent);
 		if (_engine.History.Count == 0) {
-			ScreenListBuilder.CreateEmptyState(_ui.HistoryContent, "No calculations yet", minHeight: 48f);
+			ScreenListBuilder.CreateEmptyState(_ui.HistoryContent, "No history", minHeight: 48f);
 			return;
 		}
 		for (int i = _engine.History.Count - 1; i >= 0; i--) {

@@ -97,13 +97,13 @@ internal sealed class CozyMediaAppHost : IDisposable {
 	private void EnsureMounted() {
 		if (_ctx.Board == null || !_ctx.Board.SupportsCozyMedia) {
 			DisposeView();
-			ShowFallback("Unsupported Hardware\nRequires a desktop Computer with a Modified PC Motherboard.");
+			ShowFallback("Desktop Computer required.");
 			return;
 		}
 		object handle = _ctx.Board.EnsureCozyMediaHostHandle(out long hostRefId);
 		if (handle == null) {
 			DisposeView();
-			ShowFallback("Cozy Living media host unavailable.");
+			ShowFallback("Media receiver unavailable.");
 			return;
 		}
 		if (_view != null && _mountedHostId == hostRefId && ReferenceEquals(_mountedHandle, handle)) {
@@ -117,7 +117,7 @@ internal sealed class CozyMediaAppHost : IDisposable {
 			? CozyLivingCompat.CreateEmbeddedTvView(_viewport, handle, prompt)
 			: CozyLivingCompat.CreateEmbeddedRadioView(_viewport, handle, prompt);
 		if (_view == null) {
-			ShowFallback("Cozy Living media host unavailable.");
+			ShowFallback("Media receiver unavailable.");
 			return;
 		}
 		_mountedHostId = hostRefId;

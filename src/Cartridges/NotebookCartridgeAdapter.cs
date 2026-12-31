@@ -156,7 +156,7 @@ internal static class NotebookListHelper {
 			}
 		}
 		if (count == 0) {
-			ScreenListBuilder.CreateEmptyState(listContent, "No notes yet", "Click New to create one", BureaucracyIcons.NotebookEdit, 72f);
+			ScreenListBuilder.CreateEmptyState(listContent, "No notes", null, BureaucracyIcons.NotebookEdit, 72f);
 		}
 	}
 
@@ -164,7 +164,7 @@ internal static class NotebookListHelper {
 		BureaucracyUiHelpers.ClearChildren(content);
 		List<MarkdownChecklistItem> items = UiTextFormatter.ParseChecklistItems(body);
 		if (items.Count == 0) {
-			NotebookCartridgeBuilder.AddEmptyHint(content, "No checklist items.", 28f);
+			NotebookCartridgeBuilder.AddEmptyHint(content, "No checklist items", 28f);
 			return;
 		}
 		for (int i = 0; i < items.Count; i++) {
@@ -178,13 +178,13 @@ internal static class NotebookListHelper {
 		path = string.Empty;
 		string trimmed = rawName?.Trim() ?? string.Empty;
 		if (trimmed.IndexOf('/') >= 0 || trimmed.IndexOf('\\') >= 0) {
-			error = "Folders are not supported in Notebook.";
+			error = "Folders not supported.";
 			return false;
 		}
 		if (!VfsPathHelper.IsValidSegment(trimmed, out error)) return false;
 		if (!VfsPathHelper.TryResolveFilePath(trimmed, ".md", "/", out path, out error)) return false;
 		if (VfsPathHelper.GetParentDirectory(path) != "/") {
-			error = "Folders are not supported in Notebook.";
+			error = "Folders not supported.";
 			return false;
 		}
 		return true;
@@ -199,7 +199,7 @@ internal static class NotebookDialogHelper {
 		Action<string> onCreated,
 		Action<string> onError
 	) {
-		ui.Dialogs?.ShowPrompt("New Tablet Note", "checklist.md", string.Empty, rawName => {
+		ui.Dialogs?.ShowPrompt("New Note", "checklist.md", string.Empty, rawName => {
 			if (!NotebookListHelper.TryResolveFlatNotePath(rawName, out string path, out string pathErr)) {
 				onError(pathErr);
 				return;

@@ -66,7 +66,7 @@ public static class LoudAndClearCompat {
 	/// <summary>Returns the terminal's formatted mast or dish status line.</summary>
 	public static string GetTerminalStatus(long motherboardId) {
 		if (motherboardId == 0L || !Bridge.TryGet(out Members m) || m.GetStatus == null) {
-			return "Loud & Clear unavailable";
+			return "Offline";
 		}
 		return TryInvoke(m.GetStatus, motherboardId) as string ?? "Offline";
 	}

@@ -41,7 +41,8 @@ internal static class PcMotherboardRegistrar {
 		sourceName: SourceMotherboardName,
 		prefabName: PrefabName,
 		displayName: DisplayName,
-		description: "Multi-app workstation motherboard with file storage and Data Disk formatting.",
+		description: "Recatek workstation motherboard running rOS with 512 KB storage (C:) and Data Disk support. Fits Computers and Laptops.\n"
+			+ $"{{LINK:{BureaucracyStationpediaRegistrar.GuidePageKey};Recatek Workstations}}",
 		accentHue: 0.11f,
 		thumbnailName: "MotherboardPC_Thumb",
 		tier: MachineTier.TierTwo,
@@ -53,7 +54,8 @@ internal static class PcMotherboardRegistrar {
 		sourceName: SourceMotherboardName,
 		prefabName: ModdedPrefabName,
 		displayName: ModdedDisplayName,
-		description: "Bootleg-flashed workstation motherboard with unauthorised orbital TV and Radio receivers. Requires a desktop Computer, locked satellite dish, and Passive Speakers.",
+		description: "Modified Recatek PC Motherboard with patched rOS orbital Radio and TV receivers. Requires a desktop Computer, Passive Speakers, and a locked Satellite Dish.\n"
+			+ $"{{LINK:{BureaucracyStationpediaRegistrar.GuidePageKey};Recatek Workstations}}",
 		accentHue: 0.82f,
 		thumbnailName: "MotherboardPCModded_Thumb",
 		tier: MachineTier.TierTwo,

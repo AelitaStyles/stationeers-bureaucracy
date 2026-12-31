@@ -4,10 +4,10 @@
 - `src/Core/`: Pure C# VFS (`VfsModels`, `VfsPathHelper`, `VfsVolume`), `MarkdownChecklistHelper`, and Calculator (`CalculatorEngine`, `EngineerTools`). Linked directly into `tests/Bureaucracy.Tests.csproj` alongside `NetworkChunkBuffer` and `StationeersHash` from `stationeers-modkit`.
 - `src/Storage/`: Sidecar world storage (`SidecarWorldStore`, `DataDiskRegistry`) stored under `<WorldDir>/bureaucracy/` (never in `world.xml`), plus client-side lazy-load cache (`VfsClientCache`).
 - `src/Networking/`: `LaunchPadBooster` sync (`BureaucracyNetwork`, `VfsMessages`). Uploads writes to server; clients lazy-load listings and file bodies on demand.
-- `src/Hardware/` & `src/Prefabs/`: `PcMotherboard` (`MotherboardPC`, elite tinted PCB, Tier 2 superalloys), `NotebookCartridge` (`CartridgeNotebook`, untinted), `CalculatorCartridge` (`CartridgeCalculator`, untinted), `BureaucracyStationpediaRegistrar`, and `BureaucracyPatches`.
-- `src/OS/` & `src/OS/Apps/`: `PcBoardAdapter`, `PcOsContext`, `PcOsShell`, `PcOsShellChrome`, `BureaucracyUiHelpers`, `CalculatorKeypadPanel`, and apps (`FilesAppView`, `NotesAppView`, `CalculatorAppView`, `CodeEditorAppView`, `StationpediaAppView`, `ChatAppView`, `TerminalAppView`).
-- `src/Cartridges/`: `NotebookCartridgeAdapter` (with interactive Markdown checklist toggles) and `CalculatorCartridgeAdapter`.
-- `src/Compat/`: `LoudAndClearCompat` soft reflection bridge for optional VHF radio chat, and `Vt10Compat` soft reflection bridge for optional VT10 IC10 serial terminal hosting and embedded views.
+- `src/Hardware/` & `src/Prefabs/`: `PcMotherboard` (`MotherboardPC` and contraband `MotherboardPCModded`, Tier 2 superalloys), `NotebookCartridge` (`CartridgeNotebook`), `CalculatorCartridge` (`CartridgeCalculator`), `BureaucracyStationpediaRegistrar` (`Recatek Workstations`), and `BureaucracyPatches`.
+- `src/OS/` & `src/OS/Apps/`: `PcBoardAdapter`, `PcOsContext`, `PcOsShell`, `PcOsShellChrome`, `BureaucracyUiHelpers`, `CalculatorKeypadPanel`, and apps (`FilesAppView`, `NotesAppView`, `CalculatorAppView`, `CodeEditorAppView`, `StationpediaAppView`, `ChatAppView`, `TerminalAppView`, `CozyMediaAppViews`).
+- `src/Cartridges/`: `NotebookCartridgeAdapter` (interactive Markdown checklists) and `CalculatorCartridgeAdapter`.
+- `src/Compat/`: Soft reflection bridges `LoudAndClearCompat` (VHF radio chat), `Vt10Compat` (VT10 IC10 serial terminal), and `CozyLivingCompat` (contraband printer gating and orbital Radio/TV).
 
 ## Build & Deploy
 - `net48`, `LangVersion latest`, `Krafs.Publicizer` (`CS0436` suppressed). Imports `stationeers-modkit`, `stationeers-prefabkit`, `stationeers-uikit`. Hard dependency on `DelightfulDiegetics`.

@@ -39,7 +39,8 @@ internal static class BureaucracyCartridgeRegistrar {
 		sourceName: SourceCartridgeName,
 		prefabName: NotebookPrefabName,
 		displayName: NotebookDisplayName,
-		description: "Markdown notebook and checklist binder for Tablets.",
+		description: "64 KB Markdown notebook and checklist binder for Tablets.\n"
+			+ $"{{LINK:{BureaucracyStationpediaRegistrar.GuidePageKey};Recatek Workstations}}",
 		accentHue: null,
 		thumbnailName: "CartridgeNotebook_Thumb",
 		tier: MachineTier.TierOne,
@@ -51,7 +52,8 @@ internal static class BureaucracyCartridgeRegistrar {
 		sourceName: SourceCartridgeName,
 		prefabName: CalculatorPrefabName,
 		displayName: CalculatorDisplayName,
-		description: "Standard and scientific calculator for Tablets.",
+		description: "Standard and scientific calculator for Tablets.\n"
+			+ $"{{LINK:{BureaucracyStationpediaRegistrar.GuidePageKey};Recatek Workstations}}",
 		accentHue: null,
 		thumbnailName: "CartridgeCalculator_Thumb",
 		tier: MachineTier.TierOne,

@@ -6,29 +6,29 @@
 	<ModID>stationeers-bureaucracy</ModID>
 	<Name>Bureaucracy</Name>
 	<Author>Snowy</Author>
-	<Version>1.0.0</Version>
+	<Version>1.0.1</Version>
 	<Description>[h1]Bureaucracy[/h1]
 
-		Turns Computers and Laptops into multi-app workstations with removable Data Disk storage, and adds Notebook and Calculator cartridges for Tablets. Built for [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3856485820]Delightful Diegetics[/url], with full multiplayer support.
+		Workstation OS (rOS) for Computers and Laptops, removable Data Disk storage, and Notebook and Calculator Tablet cartridges. Built for [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3856485820]Delightful Diegetics[/url] with multiplayer support.
 
 		[h2]Features[/h2]
 		[list]
-		[*][b]PC Motherboard:[/b] Crafted in the Tier 2 Electronics Printer using superalloys. Fits both Computers and Laptops, with 512 KB of internal storage (C:) and built-in workstation apps:
+		[*][b]PC Motherboard:[/b] Tier 2 Electronics Printer (superalloys). Fits Computers and Laptops with 512 KB storage (C:) and built-in apps:
 			[list]
-			[*][b]Files:[/b] Browse folders on C: and D:, preview notes and IC10 scripts, copy files between drives, and format Data Disks.
-			[*][b]IC10 Code Editor:[/b] Write, save, and export IC10 scripts directly from C: or D: to local and cabled IC housings.
-			[*][b]Notes:[/b] Write formatted notes with clickable checklists saved on C: or D:.
-			[*][b]Calculator:[/b] Standard and scientific calculator with clickable history, Stationeers unit conversions (°C/K, kPa/MPa/atm, W/kW, J/kJ, L/m3), a PV = nRT gas solver, base converter, and HASH lookup.
-			[*][b]Stationpedia:[/b] Built-in in-world Stationpedia browser.
+			[*][b]Files:[/b] Browse C: and D:, preview notes and IC10 scripts, copy between drives, and format Data Disks.
+			[*][b]Code:[/b] Write, save, and deploy IC10 scripts from C: or D: to local or cabled IC housings.
+			[*][b]Notes:[/b] Markdown notes with clickable checklists on C: or D:.
+			[*][b]Calculator:[/b] Standard/scientific evaluator, Stationeers unit conversions (°C/K, kPa/MPa/atm, W/kW, J/kJ, L/m3), PV = nRT solver, 64-bit base converter, and HASH lookup.
+			[*][b]Stationpedia:[/b] Built-in reference browser.
 			[/list]
-		[*][b]Formatted Data Disks:[/b] Format vanilla Data Disks in Files into 128 KB removable storage (D:) with custom labels. Formatted disks show their label in tooltips and stay out of Console config mode until unformatted back to normal.
-		[*][b]Tablet Cartridges:[/b] Craftable in the Tier 1 Electronics Printer: Cartridge (Notebook) (64 KB binder with clickable checklists) and Cartridge (Calculator) (standard and scientific calculator with history).
+		[*][b]Formatted Data Disks:[/b] Format Data Disks in Files as 128 KB removable drives (D:) with custom labels. Formatted disks skip Console config mode until unformatted.
+		[*][b]Tablet Cartridges:[/b] Tier 1 Electronics Printer: Cartridge (Notebook) (64 KB checklist binder) and Cartridge (Calculator).
 		[/list]
 
 		[h2]Optional Mod Support[/h2]
 		[list]
-		[*][b]VT10:[/b] Adds a live IC10 serial terminal app on desktop Computers with soft-keys and command input.
-		[*][b]Cozy Living:[/b] Adds Satellite Radio and TV apps on desktop Computers when linked to Passive Speakers and a locked relay dish.
+		[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3867287695]VT10[/url]:[/b] 40x14 IC10 serial terminal app on desktop Computers.
+		[*][b]Cozy Living:[/b] Contraband-flashed Modified PC Motherboard with orbital Radio and TV apps on desktop Computers wired to Passive Speakers and a locked relay dish.
 		[/list]
 
 		[h2]Requirements[/h2]
@@ -40,6 +40,11 @@
 		[b]AI Disclosure:[/b] Designed and tested by me with human-made assets; AI is only used for C# coding assistance and every line is reviewed. If it breaks, yell at me and I'll fix it.
 	</Description>
 	<ChangeLog>
+		[h3]Version 1.0.1:[/h3]
+		[list]
+		[*]Updated the in-game Stationpedia guide (Recatek Workstations) and refreshed labels and prompts across workstation apps and cartridges
+		[/list]
+
 		[h3]Version 1.0.0:[/h3]
 		[list]
 		[*]Initial release

@@ -61,7 +61,7 @@ internal sealed class CodeHolderSelector {
 	private static List<string> BuildLabels(List<ICircuitHolder> holders) {
 		List<string> labels = new(holders.Count > 0 ? holders.Count : 1);
 		if (holders.Count == 0) {
-			labels.Add("(No IC Housing / Slot)");
+			labels.Add("No IC slot");
 			return labels;
 		}
 		for (int i = 0; i < holders.Count; i++) {
@@ -191,7 +191,7 @@ internal sealed class CodeEditorAppView : IPcAppView {
 			_ctx.SwitchToApp?.Invoke(PcAppIds.Files);
 			return;
 		}
-		_ctx.PromptText("Save IC10 to VFS", "/code/airlock.ic10", _currentPath, raw => {
+		_ctx.PromptText("Save Script", "/code/airlock.ic10", _currentPath, raw => {
 			if (!VfsPathHelper.TryResolveFilePath(raw, ".ic10", "/code", out string resolved, out string err)) {
 				_embed?.SetStatusMessage(err, 2.5f);
 				return;

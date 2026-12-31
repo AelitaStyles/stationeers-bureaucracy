@@ -21,7 +21,7 @@ internal static class TerminalAppBuilder {
 		viewportLe.flexibleHeight = 1f;
 		RectTransform viewport = viewportGo.GetComponent<RectTransform>();
 
-		TextMeshProUGUI fallbackLabel = BureaucracyUiHelpers.CreateLabel(viewport, "VT10 host unavailable.", 12f, muted: true);
+		TextMeshProUGUI fallbackLabel = BureaucracyUiHelpers.CreateLabel(viewport, "Terminal offline.", 12f, muted: true);
 		UiPrimitives.StretchFull(fallbackLabel.rectTransform, 8f, 8f);
 		fallbackLabel.alignment = TextAlignmentOptions.Center;
 
@@ -74,13 +74,13 @@ internal sealed class TerminalAppView : IPcAppView {
 	private void EnsureMounted() {
 		if (_ctx.Board == null || !_ctx.Board.SupportsVt10) {
 			DisposeEmbeddedView();
-			ShowFallback("VT10 requires a desktop Computer.");
+			ShowFallback("Desktop Computer required.");
 			return;
 		}
 		object hostHandle = _ctx.Board.EnsureVt10HostHandle(out long hostRefId);
 		if (hostHandle == null) {
 			DisposeEmbeddedView();
-			ShowFallback("VT10 host unavailable.");
+			ShowFallback("Terminal offline.");
 			return;
 		}
 		if (_embeddedView != null && _mountedHostId == hostRefId && ReferenceEquals(_mountedHandle, hostHandle)) {
@@ -90,7 +90,7 @@ internal sealed class TerminalAppView : IPcAppView {
 		DisposeEmbeddedView();
 		_embeddedView = Vt10Compat.CreateEmbeddedView(_viewport, hostHandle);
 		if (_embeddedView == null) {
-			ShowFallback("VT10 host unavailable.");
+			ShowFallback("Terminal offline.");
 			return;
 		}
 

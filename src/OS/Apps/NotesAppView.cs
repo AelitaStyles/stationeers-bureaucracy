@@ -108,7 +108,7 @@ internal static class NotesChromeUpdater {
 	) {
 		BureaucracyUiHelpers.ClearChildren(checklistContent);
 		if (items.Count == 0) {
-			ScreenListBuilder.CreateEmptyState(checklistContent, "No checklist items", "Use Insert > Checklist Item", minHeight: 48f);
+			ScreenListBuilder.CreateEmptyState(checklistContent, "No checklist items", null, minHeight: 48f);
 			return;
 		}
 		for (int i = 0; i < items.Count; i++) {
@@ -357,7 +357,7 @@ internal sealed class NotesAppView : IPcAppView {
 
 	private void OnSaveAsClicked() {
 		if (_isLoading) return;
-		_ctx.PromptText("Save Note As", "/notes/plan.md", _currentPath, raw => {
+		_ctx.PromptText("Save As", "/notes/plan.md", _currentPath, raw => {
 			if (_isLoading) return;
 			if (!VfsPathHelper.TryResolveFilePath(raw, ".md", "/notes", out string resolved, out string err)) {
 				SetStatus(err);
