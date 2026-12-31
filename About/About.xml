@@ -3,35 +3,52 @@
 	xmlns:xsd="http://www.w3.org/2001/XMLSchema"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 >
-	<ModID />
+	<ModID>stationeers-bureaucracy</ModID>
 	<Name>Bureaucracy</Name>
-	<Author>Aelita Styles</Author>
-	<Version>0.1.0</Version>
+	<Author>Snowy</Author>
+	<Version>1.0.0</Version>
 	<Description>[h1]Bureaucracy[/h1]
 
-		Adds a multi-app PC Motherboard for Computers and Laptops, formatted Data Disk storage, and Notebook and Calculator Tablet Cartridges.
+		Turns Computers and Laptops into multi-app workstations with removable Data Disk storage, and adds Notebook and Calculator cartridges for Tablets. Built for [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3856485820]Delightful Diegetics[/url], with full multiplayer support.
 
-		[h2]Contents[/h2]
+		[h2]Features[/h2]
 		[list]
-		[*][b]PC Motherboard:[/b] Tier 2 Electronics Printer (superalloys). Runs Files, IC10 Code Editor, Markdown Notes, Spreadsheets, Engineer Calculator, Stationpedia, and optional 4-digit PIN lock.
-		[*][b]Data Disk Formatting:[/b] Format standard Data Disks into 128 KB removable storage (D:) or unformat them back to console config disks.
-		[*][b]VHF Chat &amp; File Transfer:[/b] With Loud &amp; Clear installed, adds VHF text chat and slow packet-radio file transfers into C:/inbox/.
-		[*][b]Tablet Cartridges:[/b] Tier 1 Notebook (Markdown checklists) and Calculator (Standard + Scientific) cartridges.
+		[*][b]PC Motherboard:[/b] Crafted in the Tier 2 Electronics Printer using superalloys. Fits both Computers and Laptops, with 512 KB of internal storage (C:) and built-in workstation apps:
+			[list]
+			[*][b]Files:[/b] Browse folders on C: and D:, preview notes and IC10 scripts, copy files between drives, and format Data Disks.
+			[*][b]IC10 Code Editor:[/b] Write, save, and export IC10 scripts directly from C: or D: to local and cabled IC housings.
+			[*][b]Notes:[/b] Write formatted notes with clickable checklists saved on C: or D:.
+			[*][b]Calculator:[/b] Standard and scientific calculator with clickable history, Stationeers unit conversions (°C/K, kPa/MPa/atm, W/kW, J/kJ, L/m3), a PV = nRT gas solver, base converter, and HASH lookup.
+			[*][b]Stationpedia:[/b] Built-in in-world Stationpedia browser.
+			[/list]
+		[*][b]Formatted Data Disks:[/b] Format vanilla Data Disks in Files into 128 KB removable storage (D:) with custom labels. Formatted disks show their label in tooltips and stay out of Console config mode until unformatted back to normal.
+		[*][b]Tablet Cartridges:[/b] Craftable in the Tier 1 Electronics Printer: Cartridge (Notebook) (64 KB binder with clickable checklists) and Cartridge (Calculator) (standard and scientific calculator with history).
+		[/list]
+
+		[h2]Optional Mod Support[/h2]
+		[list]
+		[*][b]Loud &amp; Clear:[/b] Adds a VHF Radio Chat app to tune frequencies and send or receive text transmissions.
+		[*][b]VT10:[/b] Adds a live IC10 serial terminal app on desktop Computers with soft-keys and command input.
+		[*][b]Cozy Living:[/b] Adds Satellite Radio and TV apps on desktop Computers when linked to Passive Speakers and a locked relay dish.
 		[/list]
 
 		[h2]Requirements[/h2]
-		Requires [url=https://github.com/StationeersLaunchPad/StationeersLaunchPad]StationeersLaunchPad[/url], BepInEx, and Delightful Diegetics.
+		Requires [url=https://github.com/StationeersLaunchPad/StationeersLaunchPad]StationeersLaunchPad[/url] (and BepInEx) and [b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3856485820]Delightful Diegetics[/url][/b]. Subscribing on Steam alone will not load this mod.
+
+		[h2]Bug Reports &amp; Contributions[/h2]
+		Source, bug reports, and pull requests live on [url=https://github.com/AelitaStyles/stationeers-bureaucracy]GitHub[/url].
+
+		[b]AI Disclosure:[/b] Designed and tested by me with human-made assets; AI is only used for C# coding assistance and every line is reviewed. If it breaks, yell at me and I'll fix it.
 	</Description>
 	<ChangeLog>
-		[h3]Version 0.1.0:[/h3]
+		[h3]Version 1.0.0:[/h3]
 		[list]
-		[*]Initial release.
+		[*]Initial release
 		[/list]
 	</ChangeLog>
 	<Tags>
 		<Tag>Mod</Tag>
 	</Tags>
-	<Dependencies />
-	<LoadBefore />
-	<LoadAfter />
+	<DependsOn ModID="stationeers-delightful-diegetics" />
+	<OrderAfter ModID="stationeers-delightful-diegetics" />
 </ModMetadata>

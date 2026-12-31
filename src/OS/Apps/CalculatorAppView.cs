@@ -1,9 +1,11 @@
 // Copyright (c) 2026 Aelita Styles
 // SPDX-License-Identifier: MIT
 
+using System;
 using System.Globalization;
 using Bureaucracy.Core;
 using Stationeers.ModKit;
+using Stationeers.ScreenKit;
 using Stationeers.UiKit;
 using TMPro;
 using UnityEngine;
@@ -11,48 +13,221 @@ using UnityEngine.UI;
 
 namespace Bureaucracy.OS.Apps;
 
+internal readonly struct GasUnitsWidgets {
+	public readonly GameObject Root;
+	public readonly ScreenInlineInput GasP;
+	public readonly ScreenInlineInput GasV;
+	public readonly ScreenInlineInput GasN;
+	public readonly ScreenInlineInput GasT;
+	public readonly TextMeshProUGUI GasOutput;
+	public readonly ScreenInlineInput ConvInput;
+	public readonly TextMeshProUGUI ConvOutput;
+
+	public GasUnitsWidgets(
+		GameObject root,
+		ScreenInlineInput gasP,
+		ScreenInlineInput gasV,
+		ScreenInlineInput gasN,
+		ScreenInlineInput gasT,
+		TextMeshProUGUI gasOutput,
+		ScreenInlineInput convInput,
+		TextMeshProUGUI convOutput
+	) {
+		Root = root;
+		GasP = gasP;
+		GasV = gasV;
+		GasN = gasN;
+		GasT = gasT;
+		GasOutput = gasOutput;
+		ConvInput = convInput;
+		ConvOutput = convOutput;
+	}
+}
+
+internal readonly struct ProgHashWidgets {
+	public readonly GameObject Root;
+	public readonly ScreenInlineInput ProgInput;
+	public readonly TextMeshProUGUI ProgOutput;
+	public readonly ScreenInlineInput HashInput;
+	public readonly TextMeshProUGUI HashOutput;
+
+	public ProgHashWidgets(
+		GameObject root,
+		ScreenInlineInput progInput,
+		TextMeshProUGUI progOutput,
+		ScreenInlineInput hashInput,
+		TextMeshProUGUI hashOutput
+	) {
+		Root = root;
+		ProgInput = progInput;
+		ProgOutput = progOutput;
+		HashInput = hashInput;
+		HashOutput = hashOutput;
+	}
+}
+
+/// <summary>Builds shared header tabs for <see cref="CalculatorAppView"/>.</summary>
+internal static class CalculatorFieldWidgets {
+	public static ScreenTabBar BuildHeaderWithTabs(Transform parent) {
+		var (title, badge) = ScreenLayoutBuilder.CreateIconBadgedHeader(
+			parent, "CALCULATOR", string.Empty, BureaucracyIcons.Calculator, height: 26f, titleSize: 13f, badgeSize: 10.5f,
+			iconColor: ScreenTheme.TextMuted, rowName: "CalcHeader");
+		badge.gameObject.SetActive(false);
+		return ScreenTabBar.Create(
+			title.transform.parent,
+			new[] { "STANDARD", "UNITS & GAS", "PROG / HASH" },
+			height: 24f,
+			tabWidth: 94f,
+			spacing: 4f
+		);
+	}
+}
+
+/// <summary>Builds the Units &amp; Ideal Gas and Programmer / HASH split-pane tabs for <see cref="CalculatorAppView"/>.</summary>
+internal static class CalculatorEngineeringBuilder {
+	private static readonly (string Label, UnitConversionKind Kind)[][] UnitButtonRows = {
+		new[] {
+			("°C -> K", UnitConversionKind.CelsiusToKelvin),
+			("K -> °C", UnitConversionKind.KelvinToCelsius)
+		},
+		new[] {
+			("kPa -> MPa", UnitConversionKind.KpaToMpa),
+			("MPa -> kPa", UnitConversionKind.MpaToKpa)
+		},
+		new[] {
+			("kPa -> atm", UnitConversionKind.KpaToAtm),
+			("atm -> kPa", UnitConversionKind.AtmToKpa)
+		},
+		new[] {
+			("W -> kW", UnitConversionKind.WattsToKilowatts),
+			("kW -> W", UnitConversionKind.KilowattsToWatts)
+		},
+		new[] {
+			("J -> kJ", UnitConversionKind.JoulesToKilojoules),
+			("kJ -> J", UnitConversionKind.KilojoulesToJoules)
+		},
+		new[] {
+			("L -> m3", UnitConversionKind.LitresToCubicMetres),
+			("m3 -> L", UnitConversionKind.CubicMetresToLitres)
+		}
+	};
+
+	public static GasUnitsWidgets BuildUnitsAndGasPage(
+		Transform parent,
+		Func<bool> focusValidator,
+		Action<GasSolveTarget> onSolveGas,
+		Action<UnitConversionKind> onConvertUnit
+	) {
+		GameObject page = BureaucracyUiHelpers.CreatePage(parent, "GasPage", spacing: 0f);
+		var (left, right) = ScreenLayoutBuilder.CreateSplitPane(
+			page.transform,
+			name: "GasUnitsSplit",
+			leftWeight: 0.50f,
+			leftMinWidth: 200f,
+			leftPreferredWidth: 260f,
+			rightMinWidth: 200f,
+			rightPreferredWidth: 260f,
+			panePadding: 8,
+			paneSpacing: 5f,
+			gap: 6f
+		);
+
+		BureaucracyUiHelpers.CreateLabel(left, "IDEAL GAS  (PV = nRT)", 11f, muted: true, bold: true);
+		ScreenInlineInput gasP = ScreenFormHelpers.CreateHorizontalField(left, "P (kPa)", "100", focusValidator);
+		ScreenInlineInput gasV = ScreenFormHelpers.CreateHorizontalField(left, "V (L)", "1000", focusValidator);
+		ScreenInlineInput gasN = ScreenFormHelpers.CreateHorizontalField(left, "n (mol)", "41.0", focusValidator);
+		ScreenInlineInput gasT = ScreenFormHelpers.CreateHorizontalField(left, "T (K)", "293.15", focusValidator);
+
+		GameObject solveRow1 = BureaucracyUiHelpers.CreateRow(left, "SolveRow1", height: 26f, spacing: 4f);
+		BureaucracyUiHelpers.CreateBtn(solveRow1.transform, "Solve P", () => onSolveGas(GasSolveTarget.PressureKpa), width: -1f, height: 25f, flexWidth: true, variant: ScreenVariant.Info);
+		BureaucracyUiHelpers.CreateBtn(solveRow1.transform, "Solve V", () => onSolveGas(GasSolveTarget.VolumeLitres), width: -1f, height: 25f, flexWidth: true, variant: ScreenVariant.Info);
+
+		GameObject solveRow2 = BureaucracyUiHelpers.CreateRow(left, "SolveRow2", height: 26f, spacing: 4f);
+		BureaucracyUiHelpers.CreateBtn(solveRow2.transform, "Solve n", () => onSolveGas(GasSolveTarget.Moles), width: -1f, height: 25f, flexWidth: true, variant: ScreenVariant.Info);
+		BureaucracyUiHelpers.CreateBtn(solveRow2.transform, "Solve T", () => onSolveGas(GasSolveTarget.TemperatureKelvin), width: -1f, height: 25f, flexWidth: true, variant: ScreenVariant.Info);
+
+		TextMeshProUGUI gasOutput = ScreenDisplayBuilder.CreateResultWell(left, "RESULT", "Choose a variable to solve", height: -1f);
+
+		BureaucracyUiHelpers.CreateLabel(right, "UNIT CONVERTER", 11f, muted: true, bold: true);
+		ScreenInlineInput convInput = ScreenFormHelpers.CreateHorizontalField(right, "Value", "20", focusValidator);
+		for (int r = 0; r < UnitButtonRows.Length; r++) {
+			AddUnitRow(right, UnitButtonRows[r], onConvertUnit);
+		}
+		TextMeshProUGUI convOutput = ScreenDisplayBuilder.CreateResultWell(
+			right, "CONVERTED", EngineerTools.FormatUnitConversion(UnitConversionKind.CelsiusToKelvin, 20.0), height: -1f);
+
+		return new GasUnitsWidgets(page, gasP, gasV, gasN, gasT, gasOutput, convInput, convOutput);
+	}
+
+	public static ProgHashWidgets BuildProgrammerPage(
+		Transform parent,
+		Func<bool> focusValidator,
+		Action onEvaluateProg,
+		Action onEvaluateHash
+	) {
+		GameObject page = BureaucracyUiHelpers.CreatePage(parent, "ProgPage", spacing: 0f);
+		var (left, right) = ScreenLayoutBuilder.CreateSplitPane(
+			page.transform,
+			name: "ProgHashSplit",
+			leftWeight: 0.52f,
+			leftMinWidth: 200f,
+			leftPreferredWidth: 270f,
+			rightMinWidth: 190f,
+			rightPreferredWidth: 250f,
+			panePadding: 8,
+			paneSpacing: 6f,
+			gap: 6f
+		);
+
+		BureaucracyUiHelpers.CreateLabel(left, "BASE CONVERTER (64-BIT)", 11f, muted: true, bold: true);
+		ScreenInlineInput progInput = ScreenFormHelpers.CreateHorizontalField(left, "Value", "255", focusValidator, _ => onEvaluateProg());
+		progInput.OnValueChanged = _ => onEvaluateProg();
+		TextMeshProUGUI progOutput = ScreenDisplayBuilder.CreateResultWell(left, "DEC / HEX / BIN", "---", height: -1f, fontSize: 12f);
+
+		BureaucracyUiHelpers.CreateLabel(right, "PREFAB HASH", 11f, muted: true, bold: true);
+		ScreenInlineInput hashInput = ScreenFormHelpers.CreateHorizontalField(right, "Prefab", "StructureAirlock", focusValidator, _ => onEvaluateHash());
+		hashInput.OnValueChanged = _ => onEvaluateHash();
+		TextMeshProUGUI hashOutput = ScreenDisplayBuilder.CreateResultWell(right, "CRC32 HASH", string.Empty, height: -1f, fontSize: 13f);
+
+		return new ProgHashWidgets(page, progInput, progOutput, hashInput, hashOutput);
+	}
+
+	private static void AddUnitRow(Transform parent, (string Label, UnitConversionKind Kind)[] items, Action<UnitConversionKind> onConvert) {
+		GameObject row = BureaucracyUiHelpers.CreateRow(parent, "UnitRow", height: 23f, spacing: 4f);
+		for (int i = 0; i < items.Length; i++) {
+			UnitConversionKind kind = items[i].Kind;
+			BureaucracyUiHelpers.CreateBtn(row.transform, items[i].Label, () => onConvert(kind), width: -1f, height: 22f, flexWidth: true);
+		}
+	}
+}
+
 /// <summary>
-/// Full Engineer Calculator suite for the PC OS:
-/// Standard/Scientific evaluator with clickable history tape, Stationeers Units &amp; <c>PV = nRT</c> solver,
-/// and 64-bit Programmer / <c>HASH("...")</c> mode.
+/// Calculator suite for the PC OS using Delightful Diegetics' inline header <see cref="ScreenTabBar"/>
+/// and framed split-pane layout across Standard/Scientific, Units &amp; Ideal Gas, and Programmer/HASH modes.
 /// </summary>
 internal sealed class CalculatorAppView : IPcAppView {
-	private readonly PcOsContext _ctx;
 	private readonly GameObject _root;
-
-	private readonly Button[] _modeTabs = new Button[3];
-	private readonly GameObject[] _modePages = new GameObject[3];
 	private readonly CalculatorKeypadPanel _keypad;
-
-	private ScreenInlineInput _gasP;
-	private ScreenInlineInput _gasV;
-	private ScreenInlineInput _gasN;
-	private ScreenInlineInput _gasT;
-	private TextMeshProUGUI _gasOutput;
-
-	private ScreenInlineInput _progInput;
-	private TextMeshProUGUI _progOutput;
-	private ScreenInlineInput _hashInput;
-	private TextMeshProUGUI _hashOutput;
+	private readonly GasUnitsWidgets _gas;
+	private readonly ProgHashWidgets _prog;
 
 	public string AppId => PcAppIds.Calc;
 	public string Title => "Calc";
 	public GameObject Root => _root;
 
 	public CalculatorAppView(RectTransform stage, PcOsContext ctx) {
-		_ctx = ctx;
-		_root = BureaucracyUiHelpers.CreatePage(stage, "CalcApp");
+		_root = BureaucracyUiHelpers.CreatePage(stage, "CalcApp", spacing: 5f);
+		ScreenTabBar tabBar = CalculatorFieldWidgets.BuildHeaderWithTabs(_root.transform);
 
-		GameObject tabs = BureaucracyUiHelpers.CreateRow(_root.transform, "CalcTabs", height: 26f);
-		_modeTabs[0] = BureaucracyUiHelpers.CreateBtn(tabs.transform, "Standard / Sci", () => ShowMode(0), width: 112f);
-		_modeTabs[1] = BureaucracyUiHelpers.CreateBtn(tabs.transform, "Units & PV=nRT", () => ShowMode(1), width: 118f);
-		_modeTabs[2] = BureaucracyUiHelpers.CreateBtn(tabs.transform, "Prog / HASH", () => ShowMode(2), width: 102f);
+		_keypad = new CalculatorKeypadPanel(
+			_root.transform, "StdCalcPage", "2 + 3 * sqrt(16)",
+			unlockCursor: false, focusValidator: ctx.IsOperational, desktopSplit: true);
+		_gas = CalculatorEngineeringBuilder.BuildUnitsAndGasPage(_root.transform, ctx.IsOperational, SolveGas, ConvertUnit);
+		_prog = CalculatorEngineeringBuilder.BuildProgrammerPage(_root.transform, ctx.IsOperational, EvaluateProgrammer, EvaluateHash);
 
-		_keypad = new CalculatorKeypadPanel(_root.transform, "StdCalcPage", "2 + 3 * sqrt(16)", unlockCursor: false, focusValidator: _ctx.IsOperational);
-		_modePages[0] = _keypad.Root;
-		_modePages[1] = BuildUnitsAndGasPage(_root.transform);
-		_modePages[2] = BuildProgrammerPage(_root.transform);
-		ShowMode(0);
+		EvaluateProgrammer();
+		EvaluateHash();
+		tabBar.BindPanels(_keypad.Root, _gas.Root, _prog.Root);
 	}
 
 	public void Refresh() { }
@@ -62,101 +237,72 @@ internal sealed class CalculatorAppView : IPcAppView {
 
 	public void OnDeactivated() {
 		_keypad?.Blur();
-		_gasP?.Blur();
-		_gasV?.Blur();
-		_gasN?.Blur();
-		_gasT?.Blur();
-		_progInput?.Blur();
-		_hashInput?.Blur();
+		_gas.GasP?.Blur();
+		_gas.GasV?.Blur();
+		_gas.GasN?.Blur();
+		_gas.GasT?.Blur();
+		_gas.ConvInput?.Blur();
+		_prog.ProgInput?.Blur();
+		_prog.HashInput?.Blur();
 	}
 
-	private void ShowMode(int index) {
-		for (int i = 0; i < 3; i++) {
-			_modePages[i].SetActive(i == index);
-			BureaucracyUiHelpers.SetBtnActive(_modeTabs[i], i == index);
+	private void ConvertUnit(UnitConversionKind kind) {
+		if (!double.TryParse(_gas.ConvInput.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double val)) {
+			_gas.ConvOutput.color = ScreenTheme.VariantDanger;
+			_gas.ConvOutput.text = "Invalid number";
+			return;
 		}
-	}
-
-	private GameObject BuildUnitsAndGasPage(Transform parent) {
-		GameObject page = BureaucracyUiHelpers.CreatePage(parent, "GasPage");
-		BureaucracyUiHelpers.CreateLabel(page.transform, "PV = nRT", 11.5f, muted: true, bold: true);
-		_gasP = CreateNamedField(page.transform, "P (kPa)", "100");
-		_gasV = CreateNamedField(page.transform, "V (L)", "1000");
-		_gasN = CreateNamedField(page.transform, "n (mol)", "41.0");
-		_gasT = CreateNamedField(page.transform, "T (K)", "293.15");
-
-		GameObject btnRow = BureaucracyUiHelpers.CreateRow(page.transform, "SolveBtns", height: 26f);
-		BureaucracyUiHelpers.CreateBtn(btnRow.transform, "Solve P", () => SolveGas(GasSolveTarget.PressureKpa), width: 72f);
-		BureaucracyUiHelpers.CreateBtn(btnRow.transform, "Solve V", () => SolveGas(GasSolveTarget.VolumeLitres), width: 72f);
-		BureaucracyUiHelpers.CreateBtn(btnRow.transform, "Solve n", () => SolveGas(GasSolveTarget.Moles), width: 72f);
-		BureaucracyUiHelpers.CreateBtn(btnRow.transform, "Solve T", () => SolveGas(GasSolveTarget.TemperatureKelvin), width: 72f);
-
-		_gasOutput = BureaucracyUiHelpers.CreateLabel(page.transform, string.Empty, 12f, accent: true, bold: true);
-		return page;
+		_gas.ConvOutput.color = ScreenTheme.TextPrimary;
+		_gas.ConvOutput.text = EngineerTools.FormatUnitConversion(kind, val);
 	}
 
 	private void SolveGas(GasSolveTarget target) {
-		double p = ParseDouble(_gasP.Value);
-		double v = ParseDouble(_gasV.Value);
-		double n = ParseDouble(_gasN.Value);
-		double t = ParseDouble(_gasT.Value);
+		double p = ParseDouble(_gas.GasP.Value);
+		double v = ParseDouble(_gas.GasV.Value);
+		double n = ParseDouble(_gas.GasN.Value);
+		double t = ParseDouble(_gas.GasT.Value);
 		if (!EngineerTools.TrySolveIdealGas(target, p, v, n, t, out double res, out string err)) {
-			_gasOutput.text = "ERR: " + err;
+			_gas.GasOutput.color = ScreenTheme.VariantDanger;
+			_gas.GasOutput.text = "ERR: " + err;
 			return;
 		}
-		string formatted = res.ToString("G7", CultureInfo.InvariantCulture);
-		ApplyGasResult(target, res, formatted);
+		_gas.GasOutput.color = ScreenTheme.TextPrimary;
+		ApplyGasResult(target, res, res.ToString("G7", CultureInfo.InvariantCulture));
 	}
 
 	private void ApplyGasResult(GasSolveTarget target, double res, string formatted) {
 		if (target == GasSolveTarget.PressureKpa) {
-			_gasP.SetValue(formatted);
-			_gasOutput.text = $"P = {UnitFormatting.FormatPressureCompact(res)} ({EngineerTools.KpaToAtm(res):0.##} atm)";
+			_gas.GasP.SetValue(formatted);
+			_gas.GasOutput.text = $"P = {UnitFormatting.FormatPressureCompact(res)} ({EngineerTools.KpaToAtm(res):0.##} atm)";
 		} else if (target == GasSolveTarget.VolumeLitres) {
-			_gasV.SetValue(formatted);
-			_gasOutput.text = $"V = {formatted} L ({EngineerTools.LitresToCubicMetres(res):0.###} m3)";
+			_gas.GasV.SetValue(formatted);
+			_gas.GasOutput.text = $"V = {formatted} L ({EngineerTools.LitresToCubicMetres(res):0.###} m3)";
 		} else if (target == GasSolveTarget.Moles) {
-			_gasN.SetValue(formatted);
-			_gasOutput.text = $"n = {formatted} mol";
+			_gas.GasN.SetValue(formatted);
+			_gas.GasOutput.text = $"n = {formatted} mol";
 		} else {
-			_gasT.SetValue(formatted);
-			_gasOutput.text = $"T = {formatted} K ({EngineerTools.KelvinToCelsius(res):0.##} C)";
+			_gas.GasT.SetValue(formatted);
+			_gas.GasOutput.text = $"T = {formatted} K ({EngineerTools.KelvinToCelsius(res):0.##} °C)";
 		}
-	}
-
-	private GameObject BuildProgrammerPage(Transform parent) {
-		GameObject page = BureaucracyUiHelpers.CreatePage(parent, "ProgPage", spacing: 6f);
-		BureaucracyUiHelpers.CreateLabel(page.transform, "BASE CONVERTER", 11.5f, muted: true, bold: true);
-		_progInput = CreateNamedField(page.transform, "Value", "255");
-		BureaucracyUiHelpers.CreateBtn(page.transform, "Convert", EvaluateProgrammer, width: 84f);
-		_progOutput = BureaucracyUiHelpers.CreateLabel(page.transform, "DEC: 255 | HEX: 0xFF", 11.5f, accent: true);
-
-		BureaucracyUiHelpers.CreateLabel(page.transform, "PREFAB HASH", 11.5f, muted: true, bold: true);
-		_hashInput = CreateNamedField(page.transform, "Prefab", "StructureAirlock");
-		BureaucracyUiHelpers.CreateBtn(page.transform, "Compute HASH", EvaluateHash, width: 110f);
-		_hashOutput = BureaucracyUiHelpers.CreateLabel(page.transform, $"HASH = {StationeersHash.Compute("StructureAirlock")}", 12f, accent: true, bold: true);
-		return page;
 	}
 
 	private void EvaluateProgrammer() {
-		if (!EngineerTools.TryParseProgrammerInt(_progInput.Value, out long val)) {
-			_progOutput.text = "Invalid integer";
+		if (!EngineerTools.TryParseProgrammerInt(_prog.ProgInput.Value, out long val)) {
+			_prog.ProgOutput.color = ScreenTheme.VariantDanger;
+			_prog.ProgOutput.text = "Invalid integer";
 			return;
 		}
-		_progOutput.text = $"DEC: {val}\nHEX: {EngineerTools.FormatHex(val)}\nBIN: {EngineerTools.FormatBinary32(val)}";
+		_prog.ProgOutput.color = ScreenTheme.TextPrimary;
+		string bin = EngineerTools.FormatBinary(val);
+		string binSection = bin.IndexOf('\n') >= 0 ? $"BIN:\n{bin}" : $"BIN: {bin}";
+		_prog.ProgOutput.text = $"DEC: {val}\nHEX: {EngineerTools.FormatHex(val)}\n{binSection}";
 	}
 
 	private void EvaluateHash() {
-		string text = _hashInput.Value ?? string.Empty;
+		string text = _prog.HashInput.Value ?? string.Empty;
 		int hash = StationeersHash.Compute(text);
-		_hashOutput.text = $"HASH(\"{text}\") = {hash} ({EngineerTools.FormatHex(hash)})";
-	}
-
-	private ScreenInlineInput CreateNamedField(Transform parent, string label, string initial) {
-		GameObject row = BureaucracyUiHelpers.CreateRow(parent, "Field_" + label, height: 26f);
-		TextMeshProUGUI lbl = BureaucracyUiHelpers.CreateLabel(row.transform, label, 11.5f, muted: true, bold: true);
-		lbl.gameObject.AddComponent<LayoutElement>().minWidth = 76f;
-		return BureaucracyUiHelpers.CreateInput(row.transform, label, initial, height: 24f, focusValidator: _ctx.IsOperational);
+		_prog.HashOutput.color = ScreenTheme.TextPrimary;
+		_prog.HashOutput.text = $"HASH(\"{text}\")\n\nDEC: {hash}\nHEX: {EngineerTools.FormatHex(hash)}";
 	}
 
 	private static double ParseDouble(string s) =>

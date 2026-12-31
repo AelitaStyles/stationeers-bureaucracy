@@ -14,6 +14,7 @@ using Bureaucracy.Hardware;
 using Bureaucracy.Storage;
 using DD::DelightfulDiegetics.Api;
 using Stationeers.ModKit;
+using Stationeers.ScreenKit;
 using Stationeers.UiKit;
 using TMPro;
 using UnityEngine;
@@ -31,7 +32,7 @@ internal sealed class CodeHolderSelector {
 
 	public CodeHolderSelector(PcMotherboard board, Transform parent) {
 		_board = board;
-		_dropdown = ScreenInputBuilder.CreateDropdown(parent, Array.Empty<string>(), idx => _selectedIdx = idx, height: 24f, fontSize: 11f);
+		_dropdown = ScreenInputBuilder.CreateDropdown(parent, Array.Empty<string>(), idx => _selectedIdx = idx, height: 23f, fontSize: 11f);
 		_dropdown.GetComponent<LayoutElement>().flexibleWidth = 1f;
 	}
 
@@ -64,16 +65,9 @@ internal sealed class CodeHolderSelector {
 			return labels;
 		}
 		for (int i = 0; i < holders.Count; i++) {
-			string name = ResolveHolderName(holders[i], i);
-			bool hasChip = CircuitHolderHelper.GetChip(holders[i]) != null;
-			labels.Add(hasChip ? name : $"{name} [Empty]");
+			labels.Add(CircuitHolderHelper.FormatHolderOption(holders[i]));
 		}
 		return labels;
-	}
-
-	private static string ResolveHolderName(ICircuitHolder holder, int index) {
-		if (holder is not Thing t) return $"IC #{index + 1}";
-		return string.IsNullOrEmpty(t.CustomName) ? t.DisplayName : t.CustomName;
 	}
 
 	private static string BuildSig(List<ICircuitHolder> holders) {
@@ -85,6 +79,27 @@ internal sealed class CodeHolderSelector {
 			sb.Append(id).Append(':').Append(hasChip ? '1' : '0').Append('|');
 		}
 		return sb.ToString();
+	}
+}
+
+/// <summary>Builds the target-housing and VFS/library bridge bar for <see cref="CodeEditorAppView"/>.</summary>
+internal static class CodeBridgeBarBuilder {
+	public static (GameObject Root, CodeHolderSelector Selector, RectTransform EditorHost) Build(
+		RectTransform stage,
+		PcMotherboard board,
+		Action onLibOpen
+	) {
+		GameObject root = BureaucracyUiHelpers.CreatePage(stage, "CodeEditorApp", spacing: 4f);
+		GameObject topBar = BureaucracyUiHelpers.CreateRow(root.transform, "CodeBridgeBar", height: 24f, spacing: 5f);
+		UiPrimitives.CreateInlineIcon(topBar.transform, "TargetIcon", BureaucracyIcons.Chip, 14f, ScreenTheme.TextMuted);
+		TextMeshProUGUI targetLbl = BureaucracyUiHelpers.CreateLabel(topBar.transform, "TARGET", 10f, muted: true, bold: true);
+		targetLbl.gameObject.AddComponent<LayoutElement>().minWidth = 44f;
+
+		CodeHolderSelector selector = new(board, topBar.transform);
+		BureaucracyUiHelpers.CreateIconLabelBtn(topBar.transform, "Library", BureaucracyIcons.FolderOpen, onLibOpen, width: 76f, height: 23f, fontSize: 10.5f);
+
+		GameObject editorHost = ScreenLayoutBuilder.CreateFlexColumn(root.transform, "Ic10Host", flexibleWidth: 1f, spacing: 4f);
+		return (root, selector, editorHost.GetComponent<RectTransform>());
 	}
 }
 
@@ -113,16 +128,14 @@ internal sealed class CodeEditorAppView : IPcAppView {
 		_volumeId = ctx.Board.VolumeId;
 		_quotaBytes = VfsQuotas.PcInternalBytes;
 
-		_root = BureaucracyUiHelpers.CreatePage(stage, "CodeEditorApp", spacing: 4f);
-		GameObject topBar = BureaucracyUiHelpers.CreateRow(_root.transform, "CodeBridgeBar", height: 26f);
-		_selector = new CodeHolderSelector(ctx.Board, topBar.transform);
+		RectTransform editorHost;
+		(_root, _selector, editorHost) = CodeBridgeBarBuilder.Build(
+			stage,
+			ctx.Board,
+			onLibOpen: () => _embed?.OpenLocalLibrary(false)
+		);
 
-		BureaucracyUiHelpers.CreateBtn(topBar.transform, "Save VFS", SaveToVfs, width: 66f);
-		BureaucracyUiHelpers.CreateBtn(topBar.transform, "Lib Open", () => _embed?.OpenLocalLibrary(false), width: 64f);
-		BureaucracyUiHelpers.CreateBtn(topBar.transform, "Lib Save", () => _embed?.OpenLocalLibrary(true), width: 62f);
-
-		GameObject editorHost = ScreenLayoutBuilder.CreateFlexColumn(_root.transform, "Ic10Host", flexibleWidth: 1f, spacing: 4f);
-		_embed = DiegeticEmbedApi.CreateIc10EditorEmbed(_ctx.Board, editorHost.GetComponent<RectTransform>(), new DiegeticIc10HostCallbacks {
+		_embed = DiegeticEmbedApi.CreateIc10EditorEmbed(_ctx.Board, editorHost, new DiegeticIc10HostCallbacks {
 			OnNew = OnNewScript,
 			OnQuickSave = SaveToVfs,
 			OnRequestVfsDialog = OnRequestVfsDialog,

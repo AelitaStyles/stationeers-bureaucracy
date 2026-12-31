@@ -69,15 +69,6 @@ public sealed class VfsVolume {
 		return VfsResult.Success;
 	}
 
-	/// <summary>Returns <c>true</c> if writing <paramref name="byteCount"/> bytes to <paramref name="rawPath"/> fits within <see cref="QuotaBytes"/>.</summary>
-	public bool CanFit(string rawPath, int byteCount) {
-		if (byteCount < 0 || !VfsPathHelper.TryNormalise(rawPath, out string path, out _) || path == "/") {
-			return false;
-		}
-		int oldSize = _files.TryGetValue(path, out StoredFile existing) ? existing.SizeBytes : 0;
-		return (UsedBytes - oldSize + byteCount) <= QuotaBytes;
-	}
-
 	/// <summary>Writes or overwrites a UTF-8 text file, creating parent directories as needed.</summary>
 	public VfsResult WriteFile(string rawPath, string content) {
 		if (!VfsPathHelper.TryNormalise(rawPath, out string path, out string err)) {
@@ -206,13 +197,6 @@ public sealed class VfsVolume {
 			QuotaBytes = QuotaBytes,
 			Entries = entries
 		};
-	}
-
-	/// <summary>Returns all file paths currently stored in the volume.</summary>
-	public List<string> GetAllFilePaths() {
-		List<string> paths = new(_files.Keys);
-		paths.Sort(StringComparer.OrdinalIgnoreCase);
-		return paths;
 	}
 
 	/// <summary>Serialises the entire volume into a compact UTF-8 text format for sidecar storage.</summary>

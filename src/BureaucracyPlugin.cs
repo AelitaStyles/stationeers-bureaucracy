@@ -20,17 +20,13 @@ using LaunchPadBooster;
 using LaunchPadBooster.Networking;
 using Stationeers.ModKit;
 using Stationeers.PrefabKit;
+using Stationeers.ScreenKit;
 using Stationeers.UiKit;
 using StationeersMods.Interface;
 
 namespace Bureaucracy;
 
-/// <summary>
-/// Registers LaunchPadBooster networking, SaveData types, Delightful Diegetics adapters,
-/// and <see cref="ModLifecycle"/> teardown hooks for Bureaucracy.
-/// </summary>
 internal static class BureaucracyBootstrap {
-	/// <summary>Creates and configures the LaunchPadBooster mod instance.</summary>
 	public static Mod CreateBoosterMod(string guid, string version) {
 		Mod mod = new(guid, version);
 		mod.AddSaveDataType<PcMotherboardSaveData>();
@@ -41,14 +37,12 @@ internal static class BureaucracyBootstrap {
 		return mod;
 	}
 
-	/// <summary>Registers diegetic screen factories with Delightful Diegetics.</summary>
 	public static void RegisterEmbeds() {
 		DiegeticEmbedApi.RegisterBoardFactory(typeof(PcMotherboard), board => new PcBoardAdapter((PcMotherboard)board));
 		DiegeticEmbedApi.RegisterCartridgeFactory(typeof(NotebookCartridge), c => new NotebookCartridgeAdapter((NotebookCartridge)c));
 		DiegeticEmbedApi.RegisterCartridgeFactory(typeof(CalculatorCartridge), c => new CalculatorCartridgeAdapter((CalculatorCartridge)c));
 	}
 
-	/// <summary>Unregisters diegetic screen factories on plugin teardown.</summary>
 	public static void UnregisterEmbeds() {
 		DiegeticEmbedApi.UnregisterBoardFactory(typeof(PcMotherboard));
 		DiegeticEmbedApi.UnregisterCartridgeFactory(typeof(NotebookCartridge));
@@ -56,15 +50,21 @@ internal static class BureaucracyBootstrap {
 	}
 }
 
-/// <summary>Wires prefab registration, world unload, and shutdown hooks into <see cref="ModLifecycle"/>.</summary>
 internal static class BureaucracyLifecycle {
-	/// <summary>Configures all lifecycle callbacks for Bureaucracy.</summary>
 	public static void Configure(ModLifecycle lifecycle) {
-		PcMotherboard.OnBoardDestroyed += RadioFileTransferService.OnBoardDestroyed;
 		lifecycle.OnPrefabsLoaded(() => {
 			PcMotherboardRegistrar.EnsureRegistered();
 			BureaucracyCartridgeRegistrar.EnsureRegistered();
+			PcMotherboardRegistrar.EnsureRecipesRegistered();
+			BureaucracyCartridgeRegistrar.EnsureRecipesRegistered();
+			BureaucracyStationpediaRegistrar.Register();
 		});
+		lifecycle.OnAfterLoadDataFiles(() => {
+			PcMotherboardRegistrar.EnsureRecipesRegistered();
+			BureaucracyCartridgeRegistrar.EnsureRecipesRegistered();
+		});
+		lifecycle.OnWorldLoading(SidecarWorldStore.OnWorldLoading);
+		lifecycle.OnWorldSaving(SidecarWorldStore.FlushOnWorldSave);
 		lifecycle.OnBeforePopulateInputPrefabs(() => {
 			PcMotherboardRegistrar.EnsureRegistered();
 			BureaucracyCartridgeRegistrar.EnsureRegistered();
@@ -77,19 +77,24 @@ internal static class BureaucracyLifecycle {
 			SidecarWorldStore.Clear();
 			VfsClientCache.Clear();
 			BureaucracyNetwork.Clear();
-			RadioFileTransferService.Clear();
 			PcMotherboard.ClearSessionState();
+			LoudAndClearCompat.Reset();
+			Vt10Compat.Reset();
+			CozyLivingCompat.Reset();
 		});
 		lifecycle.OnClearPrefabs(() => {
 			PcMotherboardRegistrar.Reset();
 			BureaucracyCartridgeRegistrar.Reset();
+			BureaucracyIcons.Reset();
 			PrefabCloneHelper.Reset();
 		});
 		lifecycle.OnShutdown(() => {
-			PcMotherboard.OnBoardDestroyed -= RadioFileTransferService.OnBoardDestroyed;
-			UiAssets.Reset();
-			ScreenAssets.Reset();
-			ModalWindowBase.ShutdownStaticHooks();
+			BureaucracyStationpediaRegistrar.Shutdown();
+			BureaucracyIcons.Reset();
+			PrefabCloneHelper.Reset();
+			PrefabLocalization.Reset();
+			ScreenKit.Shutdown();
+			UiKit.Shutdown();
 		});
 	}
 }
@@ -129,7 +134,7 @@ public sealed class BureaucracyPlugin : BaseUnityPlugin {
 			BureaucracyLifecycle.Configure(Lifecycle);
 
 			_harmony = new Harmony(PluginGuid);
-			Lifecycle.Patch(_harmony);
+			Lifecycle.Patch(_harmony, ex => Log?.LogError($"Error during lifecycle callback: {ex}"));
 			_harmony.PatchAll(typeof(BureaucracyPlugin).Assembly);
 			Log.LogInfo($"Bureaucracy {PluginVersion} initialised.");
 		} catch (Exception ex) {
@@ -137,16 +142,13 @@ public sealed class BureaucracyPlugin : BaseUnityPlugin {
 		}
 	}
 
-	private void Update() {
-		if (_harmony != null) {
-			RadioFileTransferService.UpdateHostTick();
-		}
-	}
-
 	private void OnDestroy() {
 		BureaucracyBootstrap.UnregisterEmbeds();
 		LoudAndClearCompat.Dispose();
+		Vt10Compat.Dispose();
+		CozyLivingCompat.Dispose();
 		Lifecycle.RunShutdown();
+		Lifecycle.Clear();
 		_harmony?.UnpatchSelf();
 	}
 }

@@ -3,7 +3,6 @@
 
 using Assets.Scripts.Objects;
 using Assets.Scripts.Objects.Items;
-using Assets.Scripts.Util;
 using Bureaucracy.Hardware;
 using Reagents;
 using Stationeers.PrefabKit;
@@ -36,45 +35,52 @@ internal static class BureaucracyCartridgeRegistrar {
 	/// <summary>Stable prefab hash for <c>CartridgeCalculator</c>.</summary>
 	public static readonly int CalculatorPrefabHash = Animator.StringToHash(CalculatorPrefabName);
 
-	private static Sprite _notebookThumb;
-	private static Sprite _calculatorThumb;
+	private static readonly SwapPrefabRegistrar<ConfigCartridge, NotebookCartridge> NotebookRegistrar = new(
+		sourceName: SourceCartridgeName,
+		prefabName: NotebookPrefabName,
+		displayName: NotebookDisplayName,
+		description: "Markdown notebook and checklist binder for Tablets.",
+		accentHue: null,
+		thumbnailName: "CartridgeNotebook_Thumb",
+		tier: MachineTier.TierOne,
+		recipeFactory: CreateTierOneRecipe,
+		logError: msg => BureaucracyPlugin.Log?.LogError(msg)
+	);
+
+	private static readonly SwapPrefabRegistrar<ConfigCartridge, CalculatorCartridge> CalculatorRegistrar = new(
+		sourceName: SourceCartridgeName,
+		prefabName: CalculatorPrefabName,
+		displayName: CalculatorDisplayName,
+		description: "Standard and scientific calculator for Tablets.",
+		accentHue: null,
+		thumbnailName: "CartridgeCalculator_Thumb",
+		tier: MachineTier.TierOne,
+		recipeFactory: CreateTierOneRecipe,
+		logError: msg => BureaucracyPlugin.Log?.LogError(msg)
+	);
 
 	/// <summary>Registers both handheld cartridges once vanilla prefabs are loaded.</summary>
 	public static void EnsureRegistered() {
-		RegisterCartridge<NotebookCartridge>(
-			NotebookPrefabName,
-			NotebookPrefabHash,
-			NotebookDisplayName,
-			"Markdown notebook and checklist binder for Tablets.",
-			"CartridgeNotebook_Thumb",
-			ref _notebookThumb
-		);
-		RegisterCartridge<CalculatorCartridge>(
-			CalculatorPrefabName,
-			CalculatorPrefabHash,
-			CalculatorDisplayName,
-			"Standard and scientific calculator for Tablets.",
-			"CartridgeCalculator_Thumb",
-			ref _calculatorThumb
-		);
+		NotebookRegistrar.Register();
+		CalculatorRegistrar.Register();
 	}
 
 	/// <summary>Injects Tier 1 Electronics Printer recipes for both cartridges.</summary>
-	public static void InjectRecipes(DynamicThingRecipeComparable target) {
-		PrefabRecipeHelper.TryInjectRecipe(target, NotebookPrefabName, CreateTierOneRecipe(), MachineTier.TierOne);
-		PrefabRecipeHelper.TryInjectRecipe(target, CalculatorPrefabName, CreateTierOneRecipe(), MachineTier.TierOne);
+	public static void EnsureRecipesRegistered() {
+		NotebookRegistrar.EnsureRecipesRegistered();
+		CalculatorRegistrar.EnsureRecipesRegistered();
 	}
 
 	/// <summary>Syncs generated thumbnails onto <c>InputPrefabs</c>.</summary>
 	public static void SyncThumbnails() {
-		PrefabCloneHelper.SyncThumbnail(NotebookPrefabHash, _notebookThumb);
-		PrefabCloneHelper.SyncThumbnail(CalculatorPrefabHash, _calculatorThumb);
+		NotebookRegistrar.SyncThumbnail();
+		CalculatorRegistrar.SyncThumbnail();
 	}
 
 	/// <summary>Clears cached thumbnail references on prefab teardown.</summary>
 	public static void Reset() {
-		_notebookThumb = null;
-		_calculatorThumb = null;
+		NotebookRegistrar.Reset();
+		CalculatorRegistrar.Reset();
 	}
 
 	private static Recipe CreateTierOneRecipe() => new() {
@@ -85,30 +91,4 @@ internal static class BureaucracyCartridgeRegistrar {
 		Gold = 1f,
 		Silicon = 1f
 	};
-
-	private static void RegisterCartridge<T>(
-		string prefabName,
-		int prefabHash,
-		string displayName,
-		string description,
-		string thumbName,
-		ref Sprite cachedThumb
-	) where T : Cartridge {
-		Cartridge existing = Prefab.Find<Cartridge>(prefabName);
-		if (existing != null) {
-			PrefabCloneHelper.EnsureInputPrefabsEntry(existing, cachedThumb);
-			return;
-		}
-		PrefabLocalization.RegisterThing(prefabHash, displayName, description);
-		// Untinted default vanilla cartridge PCB texture (targetAccentHue: null).
-		PrefabCloneHelper.CloneAndRegisterWithSwap<ConfigCartridge, T>(
-			SourceCartridgeName,
-			prefabName,
-			prefabHash,
-			displayName,
-			targetAccentHue: null,
-			thumbnailName: thumbName,
-			out cachedThumb
-		);
-	}
 }

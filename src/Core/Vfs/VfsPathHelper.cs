@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using System.Globalization;
 using System.Text;
 
 namespace Bureaucracy.Core;
@@ -148,4 +149,7 @@ public static class VfsPathHelper {
 		string result = sb.ToString().Trim();
 		return result.Length > 0 ? result : "DATA_DISK";
 	}
+
+	/// <summary>Formats a byte count in human-scaled B, KB, or MB.</summary>
+	public static string FormatBytes(int bytes) => Stationeers.ModKit.UnitFormatting.FormatBytes(bytes);
 }

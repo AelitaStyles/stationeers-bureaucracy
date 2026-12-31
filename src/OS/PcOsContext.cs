@@ -3,9 +3,10 @@
 
 using System;
 using Assets.Scripts.Objects.Items;
-using Bureaucracy.Core;
 using Bureaucracy.Hardware;
 using Bureaucracy.Storage;
+using Stationeers.ScreenKit;
+using Stationeers.UiKit;
 using UnityEngine;
 
 namespace Bureaucracy.OS;
@@ -20,14 +21,18 @@ public static class PcAppIds {
 	public const string Code = "code";
 	/// <summary>Markdown Notes and checklists.</summary>
 	public const string Notes = "notes";
-	/// <summary>Formula Spreadsheets.</summary>
-	public const string Sheets = "sheets";
-	/// <summary>Engineer Calculator suite.</summary>
+	/// <summary>Calculator suite.</summary>
 	public const string Calc = "calc";
 	/// <summary>In-world Stationpedia browser.</summary>
 	public const string Stationpedia = "stationpedia";
-	/// <summary>Soft-compat Loud &amp; Clear VHF Chat and packet-radio transfer.</summary>
+	/// <summary>Optional Loud &amp; Clear VHF radio chat.</summary>
 	public const string Chat = "chat";
+	/// <summary>Optional VT10 IC10 serial terminal.</summary>
+	public const string Terminal = "terminal";
+	/// <summary>Optional Cozy Living satellite Radio tuner (Modified PC Motherboard on desktop Computer).</summary>
+	public const string Radio = "radio";
+	/// <summary>Optional Cozy Living satellite TV receiver (Modified PC Motherboard on desktop Computer).</summary>
+	public const string Tv = "tv";
 }
 
 /// <summary>Common interface implemented by all fullscreen PC OS application views.</summary>
@@ -65,6 +70,9 @@ public sealed class PcOsContext {
 	/// <summary>Opens or focuses an application by <see cref="PcAppIds"/> key.</summary>
 	public Action<string> SwitchToApp { get; set; }
 
+	/// <summary>Diegetic in-screen dialog overlay hosted on the workstation monitor.</summary>
+	public ScreenDialogOverlay Dialogs { get; set; }
+
 	/// <summary>Creates an OS context for <paramref name="board"/>.</summary>
 	public PcOsContext(PcMotherboard board) {
 		Board = board;
@@ -86,14 +94,21 @@ public sealed class PcOsContext {
 		return disk != null && !DataDiskRegistry.IsFormatted(disk.ReferenceId) ? disk : null;
 	}
 
-	/// <summary>Shows a UIKit text prompt modal for naming files, folders, or labels.</summary>
+	/// <summary>Mounts the diegetic in-screen dialog overlay onto <paramref name="hostRoot"/>.</summary>
+	public void AttachDialogHost(RectTransform hostRoot) =>
+		Dialogs = ScreenDialogOverlay.Create(hostRoot, unlockCursor: false, focusValidator: IsOperational);
+
+	/// <summary>Dismisses any open in-screen prompt or confirmation dialog.</summary>
+	public void DismissDialogs() => Dialogs?.Dismiss();
+
+	/// <summary>Shows a diegetic in-screen text prompt for naming files, folders, or labels.</summary>
 	public void PromptText(string title, string placeholder, string initial, Action<string> onSubmit) {
-		if (Board != null) BureaucracyModals.PromptText(title, placeholder, initial, onSubmit);
+		if (Board != null) Dialogs?.ShowPrompt(title, placeholder, initial, onSubmit);
 	}
 
-	/// <summary>Shows a UIKit confirmation modal for destructive actions.</summary>
+	/// <summary>Shows a diegetic in-screen confirmation dialog for destructive actions.</summary>
 	public void PromptConfirm(string title, string body, string confirmLabel, Action onConfirm) {
-		if (Board != null) BureaucracyModals.PromptConfirm(title, body, confirmLabel, onConfirm);
+		if (Board != null) Dialogs?.ShowConfirm(title, body, confirmLabel, onConfirm);
 	}
 
 	/// <summary>Resolves a human-readable drive prefix (<c>C:</c> or <c>D:</c>) for a volume ID.</summary>

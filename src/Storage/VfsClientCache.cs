@@ -27,9 +27,6 @@ public static class VfsClientCache {
 	private static readonly Dictionary<string, CachedVolume> Cache = new(StringComparer.OrdinalIgnoreCase);
 	private static readonly Dictionary<string, Action<string, bool, string>> ReadCallbacks = new(StringComparer.OrdinalIgnoreCase);
 
-	/// <summary>Raised when a volume's listing or content updates locally or from the server.</summary>
-	public static event Action<string> OnVolumeChanged;
-
 	/// <summary>Raised on multiplayer clients when the server rejects a VFS write or mutation (<c>volumeId, error</c>).</summary>
 	public static event Action<string, string> OnOperationError;
 
@@ -98,7 +95,6 @@ public static class VfsClientCache {
 			VfsResult res = vol.WriteFile(path, content);
 			if (res.Ok) {
 				BureaucracyNetwork.BroadcastVolumeChanged(volumeId, vol.Revision);
-				OnVolumeChanged?.Invoke(volumeId);
 			}
 			return res;
 		}
@@ -151,10 +147,8 @@ public static class VfsClientCache {
 		};
 		if (res.Ok) {
 			BureaucracyNetwork.BroadcastVolumeChanged(volumeId, vol.Revision);
-			OnVolumeChanged?.Invoke(volumeId);
 			if (copyTarget != null) {
 				BureaucracyNetwork.BroadcastVolumeChanged(targetVolumeId, copyTarget.Revision);
-				OnVolumeChanged?.Invoke(targetVolumeId);
 			}
 		}
 		return res;
@@ -172,7 +166,12 @@ public static class VfsClientCache {
 		}
 		cv.PendingDirs.Remove(listing.DirectoryPath);
 		cv.Listings[listing.DirectoryPath] = listing;
-		OnVolumeChanged?.Invoke(listing.VolumeId);
+	}
+
+	internal static void ClearPendingDirectory(string volumeId, string dirPath) {
+		if (!string.IsNullOrEmpty(volumeId) && Cache.TryGetValue(volumeId, out CachedVolume cv)) {
+			cv.PendingDirs.Remove(dirPath ?? "/");
+		}
 	}
 
 	internal static void ReceiveFileBody(string volumeId, string path, bool found, string content) {
@@ -199,7 +198,6 @@ public static class VfsClientCache {
 			cv.PendingDirs.Clear();
 			cv.PendingFiles.Clear();
 		}
-		OnVolumeChanged?.Invoke(volumeId);
 	}
 
 	internal static void ReceiveOperationError(string volumeId, string path, string error) {
@@ -211,9 +209,6 @@ public static class VfsClientCache {
 			cv.PendingDirs.Clear();
 		}
 		OnOperationError?.Invoke(volumeId ?? string.Empty, string.IsNullOrEmpty(error) ? "Operation failed." : error);
-		if (!string.IsNullOrEmpty(volumeId)) {
-			OnVolumeChanged?.Invoke(volumeId);
-		}
 	}
 
 	private static CachedVolume GetOrCreateCache(string volumeId) {

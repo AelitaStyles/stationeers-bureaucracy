@@ -1,55 +1,59 @@
 // Copyright (c) 2026 Aelita Styles
 // SPDX-License-Identifier: MIT
 
+using System;
 using System.Collections.Generic;
 using Assets.Scripts.Networking;
 using Bureaucracy.Core;
 using Bureaucracy.Storage;
+using Cysharp.Threading.Tasks;
 using LaunchPadBooster.Networking;
 
 namespace Bureaucracy.Networking;
 
-/// <summary>Client-to-server lazy-load request for a VFS directory listing.</summary>
-internal sealed class VfsListRequestMessage : INetworkMessage {
+/// <summary>Client-to-server RPC fetching a single VFS directory listing (no file bodies).</summary>
+internal sealed class VfsListRpc : INetworkRPC {
+	private const int MaxEntries = 4096;
+
 	public string VolumeId = string.Empty;
 	public string DirectoryPath = "/";
 
-	public void Serialize(RocketBinaryWriter writer) {
+	public bool Ok;
+	public VfsDirectoryListing Listing;
+
+	public void SerializeCall(RocketBinaryWriter writer) {
 		writer.WriteString(VolumeId ?? string.Empty);
 		writer.WriteString(DirectoryPath ?? "/");
 	}
 
-	public void Deserialize(RocketBinaryReader reader) {
+	public void DeserializeCall(RocketBinaryReader reader) {
 		VolumeId = reader.ReadString() ?? string.Empty;
 		DirectoryPath = reader.ReadString() ?? "/";
 	}
 
-	public void Process(long clientId) {
-		if (!NetworkManager.IsServer || !VfsQuotas.TryResolveForVolumeId(VolumeId, out int authQuota)) return;
+	public UniTask ProcessCall(long clientId) {
+		if (!NetworkManager.IsServer || !VfsQuotas.TryResolveForVolumeId(VolumeId, out int authQuota)) {
+			Ok = false;
+			return UniTask.CompletedTask;
+		}
 		VfsVolume vol = SidecarWorldStore.GetOrLoadVolume(VolumeId, authQuota);
-		VfsDirectoryListing listing = vol.ListDirectory(DirectoryPath);
-		BureaucracyNetwork.SendDirectoryListingToClient(clientId, listing);
+		Listing = vol.ListDirectory(DirectoryPath);
+		Ok = Listing != null;
+		return UniTask.CompletedTask;
 	}
-}
 
-/// <summary>Server-to-client lazy-load response carrying a directory listing (no file bodies).</summary>
-internal sealed class VfsListResponseMessage : INetworkMessage {
-	public string VolumeId = string.Empty;
-	public string DirectoryPath = "/";
-	public int Revision;
-	public int UsedBytes;
-	public int QuotaBytes;
-	public List<VfsEntryInfo> Entries = new();
-
-	public void Serialize(RocketBinaryWriter writer) {
-		writer.WriteString(VolumeId ?? string.Empty);
-		writer.WriteString(DirectoryPath ?? "/");
-		writer.WriteInt32(Revision);
-		writer.WriteInt32(UsedBytes);
-		writer.WriteInt32(QuotaBytes);
-		writer.WriteInt32(Entries.Count);
-		for (int i = 0; i < Entries.Count; i++) {
-			VfsEntryInfo e = Entries[i];
+	public void SerializeResult(RocketBinaryWriter writer) {
+		writer.WriteBoolean(Ok && Listing != null);
+		if (!Ok || Listing == null) return;
+		writer.WriteString(Listing.VolumeId ?? string.Empty);
+		writer.WriteString(Listing.DirectoryPath ?? "/");
+		writer.WriteInt32(Listing.Revision);
+		writer.WriteInt32(Listing.UsedBytes);
+		writer.WriteInt32(Listing.QuotaBytes);
+		int count = Math.Min(Listing.Entries.Count, MaxEntries);
+		writer.WriteInt32(count);
+		for (int i = 0; i < count; i++) {
+			VfsEntryInfo e = Listing.Entries[i];
 			writer.WriteString(e.Name ?? string.Empty);
 			writer.WriteString(e.FullPath ?? string.Empty);
 			writer.WriteBoolean(e.IsDirectory);
@@ -58,15 +62,22 @@ internal sealed class VfsListResponseMessage : INetworkMessage {
 		}
 	}
 
-	public void Deserialize(RocketBinaryReader reader) {
-		VolumeId = reader.ReadString() ?? string.Empty;
-		DirectoryPath = reader.ReadString() ?? "/";
-		Revision = reader.ReadInt32();
-		UsedBytes = reader.ReadInt32();
-		QuotaBytes = reader.ReadInt32();
+	public void DeserializeResult(RocketBinaryReader reader) {
+		Ok = reader.ReadBoolean();
+		if (!Ok) {
+			Listing = null;
+			return;
+		}
+		VfsDirectoryListing listing = new() {
+			VolumeId = reader.ReadString() ?? string.Empty,
+			DirectoryPath = reader.ReadString() ?? "/",
+			Revision = reader.ReadInt32(),
+			UsedBytes = reader.ReadInt32(),
+			QuotaBytes = reader.ReadInt32()
+		};
 		int count = reader.ReadInt32();
-		int capacity = count > 0 ? System.Math.Min(count, 4096) : 0;
-		Entries = new List<VfsEntryInfo>(capacity);
+		int cap = count > 0 ? Math.Min(count, MaxEntries) : 0;
+		listing.Entries = new List<VfsEntryInfo>(cap);
 		for (int i = 0; i < count; i++) {
 			VfsEntryInfo entry = new() {
 				Name = reader.ReadString() ?? string.Empty,
@@ -75,118 +86,118 @@ internal sealed class VfsListResponseMessage : INetworkMessage {
 				SizeBytes = reader.ReadInt32(),
 				ModifiedUtcTicks = reader.ReadInt64()
 			};
-			if (i < 4096) {
-				Entries.Add(entry);
-			}
+			if (i < MaxEntries) listing.Entries.Add(entry);
 		}
-	}
-
-	public void Process(long clientId) {
-		VfsClientCache.ReceiveDirectoryListing(new VfsDirectoryListing {
-			VolumeId = VolumeId,
-			DirectoryPath = DirectoryPath,
-			Revision = Revision,
-			UsedBytes = UsedBytes,
-			QuotaBytes = QuotaBytes,
-			Entries = Entries
-		});
+		Listing = listing;
 	}
 }
 
-/// <summary>Client-to-server lazy-load request for an individual file's contents.</summary>
-internal sealed class VfsReadRequestMessage : INetworkMessage {
+/// <summary>Client-to-server RPC reading a single VFS file body (auto-fragmented by LaunchPadBooster up to 1 MB).</summary>
+internal sealed class VfsReadRpc : INetworkRPC {
 	public string VolumeId = string.Empty;
 	public string FilePath = string.Empty;
 
-	public void Serialize(RocketBinaryWriter writer) {
-		writer.WriteString(VolumeId ?? string.Empty);
-		writer.WriteString(FilePath ?? string.Empty);
-	}
-
-	public void Deserialize(RocketBinaryReader reader) {
-		VolumeId = reader.ReadString() ?? string.Empty;
-		FilePath = reader.ReadString() ?? string.Empty;
-	}
-
-	public void Process(long clientId) {
-		if (!NetworkManager.IsServer || !VfsQuotas.TryResolveForVolumeId(VolumeId, out int authQuota)) return;
-		VfsVolume vol = SidecarWorldStore.GetOrLoadVolume(VolumeId, authQuota);
-		bool found = vol.TryReadFile(FilePath, out string body);
-		BureaucracyNetwork.SendFileBodyToClient(clientId, VolumeId, FilePath, found, body);
-	}
-}
-
-/// <summary>Server-to-client chunked response carrying an individual file body.</summary>
-internal sealed class VfsReadResponseMessage : INetworkMessage {
-	public string VolumeId = string.Empty;
-	public string FilePath = string.Empty;
 	public bool Found;
-	public int ChunkIndex;
-	public int ChunkCount;
-	public string ChunkData = string.Empty;
+	public string Body = string.Empty;
 
-	public void Serialize(RocketBinaryWriter writer) {
+	public void SerializeCall(RocketBinaryWriter writer) {
 		writer.WriteString(VolumeId ?? string.Empty);
 		writer.WriteString(FilePath ?? string.Empty);
-		writer.WriteBoolean(Found);
-		writer.WriteInt32(ChunkIndex);
-		writer.WriteInt32(ChunkCount);
-		writer.WriteString(ChunkData ?? string.Empty);
 	}
 
-	public void Deserialize(RocketBinaryReader reader) {
+	public void DeserializeCall(RocketBinaryReader reader) {
 		VolumeId = reader.ReadString() ?? string.Empty;
 		FilePath = reader.ReadString() ?? string.Empty;
-		Found = reader.ReadBoolean();
-		ChunkIndex = reader.ReadInt32();
-		ChunkCount = reader.ReadInt32();
-		ChunkData = reader.ReadString() ?? string.Empty;
 	}
 
-	public void Process(long clientId) {
-		BureaucracyNetwork.ReceiveDownloadChunk(VolumeId, FilePath, Found, ChunkIndex, ChunkCount, ChunkData);
+	public UniTask ProcessCall(long clientId) {
+		if (!NetworkManager.IsServer || !VfsQuotas.TryResolveForVolumeId(VolumeId, out int authQuota)) {
+			Found = false;
+			Body = string.Empty;
+			return UniTask.CompletedTask;
+		}
+		VfsVolume vol = SidecarWorldStore.GetOrLoadVolume(VolumeId, authQuota);
+		Found = vol.TryReadFile(FilePath, out string body);
+		Body = body ?? string.Empty;
+		return UniTask.CompletedTask;
+	}
+
+	public void SerializeResult(RocketBinaryWriter writer) {
+		writer.WriteBoolean(Found);
+		writer.WriteString(Body ?? string.Empty);
+	}
+
+	public void DeserializeResult(RocketBinaryReader reader) {
+		Found = reader.ReadBoolean();
+		Body = reader.ReadString() ?? string.Empty;
 	}
 }
 
-/// <summary>Client-to-server chunked file upload message.</summary>
-internal sealed class VfsWriteChunkMessage : INetworkMessage {
+/// <summary>Client-to-server RPC writing a VFS file body and returning the authoritative host result.</summary>
+internal sealed class VfsWriteRpc : INetworkRPC {
 	public string VolumeId = string.Empty;
 	public string FilePath = string.Empty;
-	public int ChunkIndex;
-	public int ChunkCount;
-	public string ChunkData = string.Empty;
+	public string Content = string.Empty;
 
-	public void Serialize(RocketBinaryWriter writer) {
+	public bool Ok;
+	public int Revision;
+	public string Error = string.Empty;
+
+	public void SerializeCall(RocketBinaryWriter writer) {
 		writer.WriteString(VolumeId ?? string.Empty);
 		writer.WriteString(FilePath ?? string.Empty);
-		writer.WriteInt32(ChunkIndex);
-		writer.WriteInt32(ChunkCount);
-		writer.WriteString(ChunkData ?? string.Empty);
+		writer.WriteString(Content ?? string.Empty);
 	}
 
-	public void Deserialize(RocketBinaryReader reader) {
+	public void DeserializeCall(RocketBinaryReader reader) {
 		VolumeId = reader.ReadString() ?? string.Empty;
 		FilePath = reader.ReadString() ?? string.Empty;
-		ChunkIndex = reader.ReadInt32();
-		ChunkCount = reader.ReadInt32();
-		ChunkData = reader.ReadString() ?? string.Empty;
+		Content = reader.ReadString() ?? string.Empty;
 	}
 
-	public void Process(long clientId) {
-		if (!NetworkManager.IsServer) return;
-		BureaucracyNetwork.ReceiveUploadChunk(clientId, VolumeId, FilePath, ChunkIndex, ChunkCount, ChunkData);
+	public UniTask ProcessCall(long clientId) {
+		if (!NetworkManager.IsServer || !VfsQuotas.TryResolveForVolumeId(VolumeId, out int authQuota)) {
+			Ok = false;
+			Error = "Invalid volume.";
+			return UniTask.CompletedTask;
+		}
+		VfsVolume vol = SidecarWorldStore.GetOrLoadVolume(VolumeId, authQuota);
+		VfsResult res = vol.WriteFile(FilePath, Content ?? string.Empty);
+		Ok = res.Ok;
+		Error = res.Error ?? string.Empty;
+		Revision = vol.Revision;
+		if (res.Ok) {
+			BureaucracyNetwork.BroadcastVolumeChanged(VolumeId, vol.Revision);
+			VfsClientCache.ReceiveVolumeInvalidated(VolumeId, vol.Revision);
+		}
+		return UniTask.CompletedTask;
+	}
+
+	public void SerializeResult(RocketBinaryWriter writer) {
+		writer.WriteBoolean(Ok);
+		writer.WriteInt32(Revision);
+		writer.WriteString(Error ?? string.Empty);
+	}
+
+	public void DeserializeResult(RocketBinaryReader reader) {
+		Ok = reader.ReadBoolean();
+		Revision = reader.ReadInt32();
+		Error = reader.ReadString() ?? string.Empty;
 	}
 }
 
-/// <summary>Client-to-server VFS directory/delete/move/copy mutation message.</summary>
-internal sealed class VfsMutateMessage : INetworkMessage {
+/// <summary>Client-to-server RPC executing a directory/delete/move/copy mutation on the host.</summary>
+internal sealed class VfsMutateRpc : INetworkRPC {
 	public byte Kind;
 	public string VolumeId = string.Empty;
 	public string PathA = string.Empty;
 	public string PathB = string.Empty;
 	public string TargetVolumeId = string.Empty;
 
-	public void Serialize(RocketBinaryWriter writer) {
+	public bool Ok;
+	public string Error = string.Empty;
+
+	public void SerializeCall(RocketBinaryWriter writer) {
 		writer.WriteByte(Kind);
 		writer.WriteString(VolumeId ?? string.Empty);
 		writer.WriteString(PathA ?? string.Empty);
@@ -194,7 +205,7 @@ internal sealed class VfsMutateMessage : INetworkMessage {
 		writer.WriteString(TargetVolumeId ?? string.Empty);
 	}
 
-	public void Deserialize(RocketBinaryReader reader) {
+	public void DeserializeCall(RocketBinaryReader reader) {
 		Kind = reader.ReadByte();
 		VolumeId = reader.ReadString() ?? string.Empty;
 		PathA = reader.ReadString() ?? string.Empty;
@@ -202,45 +213,34 @@ internal sealed class VfsMutateMessage : INetworkMessage {
 		TargetVolumeId = reader.ReadString() ?? string.Empty;
 	}
 
-	public void Process(long clientId) {
-		if (!NetworkManager.IsServer) return;
-		if (!VfsQuotas.TryResolveForVolumeId(VolumeId, out int authQuota)) {
-			BureaucracyNetwork.SendOperationErrorToClient(clientId, VolumeId, PathA, "Invalid volume.");
-			return;
+	public UniTask ProcessCall(long clientId) {
+		if (!NetworkManager.IsServer || !VfsQuotas.TryResolveForVolumeId(VolumeId, out int authQuota)) {
+			Ok = false;
+			Error = "Invalid volume.";
+			return UniTask.CompletedTask;
 		}
 		int authTargetQuota = 0;
 		if ((VfsMutationKind)Kind == VfsMutationKind.CopyToVolume
 			&& !VfsQuotas.TryResolveForVolumeId(TargetVolumeId, out authTargetQuota)) {
-			BureaucracyNetwork.SendOperationErrorToClient(clientId, VolumeId, PathA, "Invalid target volume.");
-			return;
+			Ok = false;
+			Error = "Invalid target volume.";
+			return UniTask.CompletedTask;
 		}
-		VfsResult res = VfsClientCache.ApplyHostMutation((VfsMutationKind)Kind, VolumeId, authQuota, PathA, PathB, TargetVolumeId, authTargetQuota);
-		if (!res.Ok) {
-			BureaucracyNetwork.SendOperationErrorToClient(clientId, VolumeId, PathA, res.Error);
-		}
+		VfsResult res = VfsClientCache.ApplyHostMutation(
+			(VfsMutationKind)Kind, VolumeId, authQuota, PathA, PathB, TargetVolumeId, authTargetQuota);
+		Ok = res.Ok;
+		Error = res.Error ?? string.Empty;
+		return UniTask.CompletedTask;
 	}
-}
 
-/// <summary>Server-to-client error notification when a VFS write or mutation fails on the host.</summary>
-internal sealed class VfsOperationErrorMessage : INetworkMessage {
-	public string VolumeId = string.Empty;
-	public string Path = string.Empty;
-	public string Error = string.Empty;
-
-	public void Serialize(RocketBinaryWriter writer) {
-		writer.WriteString(VolumeId ?? string.Empty);
-		writer.WriteString(Path ?? string.Empty);
+	public void SerializeResult(RocketBinaryWriter writer) {
+		writer.WriteBoolean(Ok);
 		writer.WriteString(Error ?? string.Empty);
 	}
 
-	public void Deserialize(RocketBinaryReader reader) {
-		VolumeId = reader.ReadString() ?? string.Empty;
-		Path = reader.ReadString() ?? string.Empty;
+	public void DeserializeResult(RocketBinaryReader reader) {
+		Ok = reader.ReadBoolean();
 		Error = reader.ReadString() ?? string.Empty;
-	}
-
-	public void Process(long clientId) {
-		VfsClientCache.ReceiveOperationError(VolumeId, Path, Error);
 	}
 }
 
@@ -260,6 +260,7 @@ internal sealed class VfsChangedNotifyMessage : INetworkMessage {
 	}
 
 	public void Process(long clientId) {
+		if (NetworkManager.IsServer) return;
 		VfsClientCache.ReceiveVolumeInvalidated(VolumeId, Revision);
 	}
 }
@@ -290,41 +291,6 @@ internal sealed class DiskFormatMessage : INetworkMessage {
 
 	public void Process(long clientId) {
 		BureaucracyHardwareSync.HandleDiskFormatMessage(this, clientId);
-	}
-}
-
-/// <summary>PIN set, clear, lock, or unlock action for a <c>MotherboardPC</c>.</summary>
-internal sealed class PcPinActionMessage : INetworkMessage {
-	public long MotherboardId;
-	public byte ActionKind;
-	public string PinText = string.Empty;
-	public bool ResultingLocked;
-	public bool ResultingHasPin;
-	public bool Rejected;
-	public string Error = string.Empty;
-
-	public void Serialize(RocketBinaryWriter writer) {
-		writer.WriteInt64(MotherboardId);
-		writer.WriteByte(ActionKind);
-		writer.WriteString(PinText ?? string.Empty);
-		writer.WriteBoolean(ResultingLocked);
-		writer.WriteBoolean(ResultingHasPin);
-		writer.WriteBoolean(Rejected);
-		writer.WriteString(Error ?? string.Empty);
-	}
-
-	public void Deserialize(RocketBinaryReader reader) {
-		MotherboardId = reader.ReadInt64();
-		ActionKind = reader.ReadByte();
-		PinText = reader.ReadString() ?? string.Empty;
-		ResultingLocked = reader.ReadBoolean();
-		ResultingHasPin = reader.ReadBoolean();
-		Rejected = reader.ReadBoolean();
-		Error = reader.ReadString() ?? string.Empty;
-	}
-
-	public void Process(long clientId) {
-		BureaucracyNetwork.HandlePinActionMessage(this, clientId);
 	}
 }
 

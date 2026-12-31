@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System;
+using Stationeers.ScreenKit;
 using Stationeers.UiKit;
 using TMPro;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace Bureaucracy.OS;
 
 /// <summary>
 /// Shared UIKit layout helpers for Bureaucracy OS apps and Tablet cartridges,
-/// keeping individual view controllers lean and well below Roslyn coupling limits.
+/// aligned with Delightful Diegetics' workstation terminal visual standards.
 /// </summary>
 internal static class BureaucracyUiHelpers {
 	/// <summary>Creates a full-stretch vertical page container inside <paramref name="parent"/>.</summary>
@@ -26,13 +27,22 @@ internal static class BureaucracyUiHelpers {
 		ScreenBuilder.CreateRow(parent, name, height: height, spacing: spacing);
 
 	/// <summary>Creates a themed label with optional accent/muted colour, bold style, and flexible width.</summary>
-	public static TextMeshProUGUI CreateLabel(Transform parent, string text, float size, bool accent = false, bool muted = false, bool bold = false, bool flexWidth = false) {
+	public static TextMeshProUGUI CreateLabel(
+		Transform parent,
+		string text,
+		float size,
+		bool accent = false,
+		bool muted = false,
+		bool bold = false,
+		bool flexWidth = false
+	) {
 		Color color = ResolveTextColor(accent, muted);
 		TextMeshProUGUI lbl = UiPrimitives.CreateLabel(parent, text, size, color, bold ? FontStyles.Bold : FontStyles.Normal);
+		lbl.raycastTarget = false;
 		if (flexWidth) {
 			lbl.enableWordWrapping = false;
 			lbl.overflowMode = TextOverflowModes.Ellipsis;
-			lbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+			UiPrimitives.SetFlexibleWidth(lbl, 1f);
 		}
 		return lbl;
 	}
@@ -42,14 +52,42 @@ internal static class BureaucracyUiHelpers {
 		return muted ? ScreenTheme.TextMuted : ScreenTheme.TextPrimary;
 	}
 
-	/// <summary>Creates a compact button with optional flexible horizontal sizing.</summary>
-	public static Button CreateBtn(Transform parent, string label, Action onClick, float width, float height = 24f, bool flexWidth = false) {
-		Button btn = ScreenButtonBuilder.CreateCompactButton(parent, label, onClick, width: width, height: height);
-		if (flexWidth) {
-			btn.GetComponent<LayoutElement>().flexibleWidth = 1f;
-		}
-		return btn;
-	}
+	/// <summary>Creates a compact text button with optional flexible horizontal sizing.</summary>
+	public static Button CreateBtn(
+		Transform parent,
+		string label,
+		Action onClick,
+		float width,
+		float height = 24f,
+		bool flexWidth = false,
+		ScreenVariant variant = ScreenVariant.Neutral,
+		float fontSize = 11f
+	) => ScreenButtonBuilder.CreateCompactButton(parent, label, onClick, width: width, height: height, fontSize: fontSize, variant: variant, flexWidth: flexWidth);
+
+	/// <summary>Creates a square icon button using proportional workstation padding or a centred fixed icon size.</summary>
+	public static Button CreateIconBtn(
+		Transform parent,
+		string name,
+		Sprite icon,
+		Action onClick,
+		float size = 24f,
+		ScreenVariant variant = ScreenVariant.Neutral,
+		float iconPadding = -1f,
+		float iconSize = -1f
+	) => ScreenButtonBuilder.CreateIconButton(parent, name, icon, onClick, size: size, variant: variant, iconPadding: iconPadding, iconSize: iconSize);
+
+	/// <summary>Creates a compact button with a left-aligned monochrome icon and bold label.</summary>
+	public static Button CreateIconLabelBtn(
+		Transform parent,
+		string label,
+		Sprite icon,
+		Action onClick,
+		float width,
+		float height = 24f,
+		ScreenVariant variant = ScreenVariant.Neutral,
+		bool flexWidth = false,
+		float fontSize = 11f
+	) => ScreenButtonBuilder.CreateIconLabelButton(parent, label, icon, onClick, width: width, height: height, fontSize: fontSize, variant: variant, flexWidth: flexWidth);
 
 	/// <summary>Updates the displayed label on a UIKit button.</summary>
 	public static void SetBtnLabel(Button btn, string label) => ScreenButtonBuilder.SetLabel(btn, label);
@@ -57,24 +95,48 @@ internal static class BureaucracyUiHelpers {
 	/// <summary>Toggles the active segmented highlight state on a UIKit button.</summary>
 	public static void SetBtnActive(Button btn, bool active) => ScreenButtonBuilder.SetSegmentedActive(btn, active);
 
-	/// <summary>Creates a selectable list row button with an optional right-aligned tag.</summary>
-	public static Button CreateListRow(Transform parent, string label, Action onClick, string rightTag = null, bool selected = false, float height = 26f) {
-		Button row = ScreenListBuilder.CreateItem(parent, label, onClick, height: height);
+	/// <summary>Sets the visual variant on a UIKit button.</summary>
+	public static void SetBtnVariant(Button btn, ScreenVariant variant) => ScreenButtonBuilder.SetVariant(btn, variant);
+
+	/// <summary>Creates a selectable list row button with an optional left icon and right-aligned tag.</summary>
+	public static Button CreateListRow(
+		Transform parent,
+		string label,
+		Action onClick,
+		string rightTag = null,
+		bool selected = false,
+		float height = 26f,
+		Sprite icon = null,
+		Color? iconColor = null
+	) {
+		Button row = icon != null
+			? ScreenListBuilder.CreateItem(parent, label, icon, onClick, selected: selected, height: height, iconColor: iconColor, fontSize: 12f)
+			: ScreenListBuilder.CreateItem(parent, label, onClick, selected: selected, height: height, fontSize: 12f);
 		if (!string.IsNullOrEmpty(rightTag)) {
-			ScreenListBuilder.AttachRightTag(row, rightTag, selected, color: ScreenTheme.TextMuted);
+			ScreenListBuilder.AttachRightTag(row, rightTag, selected, tagWidth: 68f, color: selected ? ScreenTheme.TextDark : ScreenTheme.TextMuted);
 		}
-		ScreenListBuilder.SetItemSelected(row, selected);
 		return row;
 	}
 
-	/// <summary>Creates a framed scrollable list container that expands vertically when <paramref name="height"/> is negative.</summary>
-	public static (ScrollRect Scroll, RectTransform Content, GameObject Wrapper) CreateScrollList(Transform parent, float height = -1f) {
-		var (scroll, content, _, _) = ScreenListBuilder.Create(parent, height: height, showFrame: true, autoHideStepButtons: true);
-		GameObject wrapper = scroll.transform.parent.gameObject;
-		if (height < 0f) {
-			wrapper.GetComponent<LayoutElement>().flexibleHeight = 1f;
-		}
-		return (scroll, content, wrapper);
+	/// <summary>Creates a scrollable list container for desktop or handheld screens.</summary>
+	public static (ScrollRect Scroll, RectTransform Content, GameObject Wrapper) CreateScrollList(
+		Transform parent,
+		float height = -1f,
+		bool showStepButtons = false,
+		float itemSpacing = 2f,
+		bool lcdBackdrop = false,
+		bool showFrame = true
+	) {
+		var (scroll, content, _, _) = ScreenListBuilder.Create(
+			parent,
+			height: height,
+			showFrame: showFrame,
+			autoHideStepButtons: showStepButtons,
+			showStepButtons: showStepButtons,
+			itemSpacing: itemSpacing,
+			lcdBackdrop: lcdBackdrop
+		);
+		return (scroll, content, scroll.transform.parent.gameObject);
 	}
 
 	/// <summary>Creates a single-line or multi-line inline input field configured with layout flexibility.</summary>
@@ -112,36 +174,18 @@ internal static class BureaucracyUiHelpers {
 	}
 
 	/// <summary>Destroys all immediate child GameObjects of <paramref name="parent"/>.</summary>
-	public static void ClearChildren(Transform parent) => UiPrimitives.DestroyChildren(parent);
+	public static void ClearChildren(Transform parent) => UiPrimitives.ClearChildren(parent);
 
-	/// <summary>Applies mouse-wheel scroll deltas to a Tablet <see cref="ScrollRect"/>.</summary>
 	public static bool HandleTabletScroll(ScrollRect scroll, Vector2 delta) =>
 		ScreenListBuilder.HandleScrollDelta(scroll, delta);
 
-	/// <summary>Shows a UIKit text prompt modal and invokes <paramref name="onSubmit"/> with trimmed non-empty input.</summary>
-	public static void PromptText(string title, string placeholder, string initial, Action<string> onSubmit) =>
-		BureaucracyModals.PromptText(title, placeholder, initial, onSubmit);
-
-	/// <summary>Shows a UIKit confirmation modal for destructive actions.</summary>
-	public static void PromptConfirm(string title, string body, string confirmLabel, Action onConfirm) =>
-		BureaucracyModals.PromptConfirm(title, body, confirmLabel, onConfirm);
-}
-
-/// <summary>UIKit modal prompt helpers separated to keep widget builder coupling low.</summary>
-internal static class BureaucracyModals {
-	/// <summary>Displays a UIKit text input modal.</summary>
-	public static void PromptText(string title, string placeholder, string initial, Action<string> onSubmit) {
-		TextPromptModal.Show(
-			title,
-			initial ?? string.Empty,
-			val => {
-				if (!string.IsNullOrWhiteSpace(val)) onSubmit?.Invoke(val.Trim());
-			},
-			placeholder: placeholder
-		);
+	public static bool HandleEditScroll(ScreenInlineInput editor, ScrollRect checklistScroll, bool showChecklist, Vector2 delta) {
+		if (delta == Vector2.zero) {
+			return false;
+		}
+		if (showChecklist && (editor == null || !UiPrimitives.IsPointerOver(editor.transform as RectTransform))) {
+			return ScreenListBuilder.HandleScrollDelta(checklistScroll, delta);
+		}
+		return ScreenInputBuilder.HandleScrollDelta(editor, delta);
 	}
-
-	/// <summary>Displays a UIKit two-button confirmation modal.</summary>
-	public static void PromptConfirm(string title, string body, string confirmLabel, Action onConfirm) =>
-		ConfirmModal.ShowConfirm(title, body, confirmLabel, onConfirm);
 }

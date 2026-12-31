@@ -3,7 +3,7 @@
 	<PropertyGroup>
 		<ModID>bureaucracy</ModID>
 		<AssemblyName>Bureaucracy</AssemblyName>
-		<Description>PC Motherboard with retro workstation OS, separate sidecar VFS, formatted Data Disks, office/engineering apps, packet-radio file transfer, and Notebook/Calculator Tablet Cartridges.</Description>
+		<Description>PC Motherboard workstation OS, sidecar VFS, formatted Data Disks, and Notebook/Calculator Tablet Cartridges for Delightful Diegetics.</Description>
 		<StationeersDirectory></StationeersDirectory>
 	</PropertyGroup>
 </Project>

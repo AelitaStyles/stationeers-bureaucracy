@@ -23,7 +23,7 @@ public readonly struct CalcHistoryEntry {
 }
 
 /// <summary>
-/// Pure Standard + Scientific expression evaluator with history tape and memory register,
+/// Pure Standard + Scientific expression evaluator with history tape,
 /// shared between the PC Calculator app and the Tablet Calculator Cartridge.
 /// </summary>
 public sealed class CalculatorEngine {
@@ -34,22 +34,10 @@ public sealed class CalculatorEngine {
 	/// <summary>Last evaluated numeric result (available as <c>ans</c>).</summary>
 	public double LastAnswer { get; private set; }
 
-	/// <summary>Stored memory register value (<c>M+</c>/<c>M-</c>/<c>MR</c>/<c>MC</c>).</summary>
-	public double Memory { get; private set; }
-
 	/// <summary>Read-only history tape (newest entry last).</summary>
 	public IReadOnlyList<CalcHistoryEntry> History => _history;
 
-	/// <summary>Adds <paramref name="value"/> to the memory register.</summary>
-	public void MemoryAdd(double value) => Memory += value;
-
-	/// <summary>Subtracts <paramref name="value"/> from the memory register.</summary>
-	public void MemorySubtract(double value) => Memory -= value;
-
-	/// <summary>Clears the memory register.</summary>
-	public void MemoryClear() => Memory = 0.0;
-
-	/// <summary>Clears the history tape.</summary>
+	/// <summary>Clears all recorded history tape entries.</summary>
 	public void ClearHistory() => _history.Clear();
 
 	/// <summary>Evaluates <paramref name="expression"/> and appends to the history tape on success.</summary>
@@ -61,7 +49,7 @@ public sealed class CalculatorEngine {
 			error = "Empty expression.";
 			return false;
 		}
-		ExprParser parser = new(expression, LastAnswer, Memory);
+		ExprParser parser = new(expression, LastAnswer);
 		if (!parser.TryParse(out value, out error)) {
 			return false;
 		}
@@ -86,13 +74,11 @@ public sealed class CalculatorEngine {
 	private sealed class ExprParser {
 		private readonly string _src;
 		private readonly double _ans;
-		private readonly double _mem;
 		private int _pos;
 
-		public ExprParser(string src, double ans, double mem) {
+		public ExprParser(string src, double ans) {
 			_src = src;
 			_ans = ans;
-			_mem = mem;
 		}
 
 		public bool TryParse(out double result, out string error) {
@@ -245,7 +231,6 @@ public sealed class CalculatorEngine {
 				"pi" => Math.PI,
 				"e" => Math.E,
 				"ans" => _ans,
-				"mr" or "mem" => _mem,
 				_ => throw new InvalidOperationException($"Unknown symbol '{name}'.")
 			};
 		}

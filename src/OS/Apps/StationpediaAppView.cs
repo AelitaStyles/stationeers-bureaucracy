@@ -17,7 +17,7 @@ internal sealed class StationpediaAppView : IPcAppView {
 	private readonly DiegeticStationpediaEmbed _embed;
 
 	public string AppId => PcAppIds.Stationpedia;
-	public string Title => "Pedia";
+	public string Title => "Stationpedia";
 	public GameObject Root => _root;
 
 	public StationpediaAppView(RectTransform stage, PcOsContext ctx) {

@@ -32,9 +32,6 @@ public static class DataDiskRegistry {
 	/// <summary>Whether the disk table has unsaved changes on the host.</summary>
 	public static bool IsDirty { get; private set; }
 
-	/// <summary>Raised whenever a disk is formatted, relabelled, or unformatted.</summary>
-	public static event Action<long> OnDiskTableChanged;
-
 	/// <summary>Clears all tracked disk mappings on world unload.</summary>
 	public static void Clear() {
 		Disks.Clear();
@@ -73,7 +70,6 @@ public static class DataDiskRegistry {
 		if (markDirty) {
 			IsDirty = true;
 		}
-		OnDiskTableChanged?.Invoke(diskReferenceId);
 		return info;
 	}
 
@@ -88,7 +84,6 @@ public static class DataDiskRegistry {
 		if (markDirty) {
 			IsDirty = true;
 		}
-		OnDiskTableChanged?.Invoke(diskReferenceId);
 		return true;
 	}
 
