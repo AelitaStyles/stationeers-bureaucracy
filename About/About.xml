@@ -27,7 +27,6 @@
 
 		[h2]Optional Mod Support[/h2]
 		[list]
-		[*][b]Loud &amp; Clear:[/b] Adds a VHF Radio Chat app to tune frequencies and send or receive text transmissions.
 		[*][b]VT10:[/b] Adds a live IC10 serial terminal app on desktop Computers with soft-keys and command input.
 		[*][b]Cozy Living:[/b] Adds Satellite Radio and TV apps on desktop Computers when linked to Passive Speakers and a locked relay dish.
 		[/list]
@@ -46,6 +45,7 @@
 		[*]Initial release
 		[/list]
 	</ChangeLog>
+	<WorkshopHandle>3867249933</WorkshopHandle>
 	<Tags>
 		<Tag>Mod</Tag>
 	</Tags>
