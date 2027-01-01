@@ -6,7 +6,7 @@
 	<ModID>stationeers-bureaucracy</ModID>
 	<Name>Bureaucracy</Name>
 	<Author>Snowy</Author>
-	<Version>1.0.1</Version>
+	<Version>1.0.2</Version>
 	<Description>[h1]Bureaucracy[/h1]
 
 		Workstation OS (rOS) for Computers and Laptops, removable Data Disk storage, and Notebook and Calculator Tablet cartridges. Built for [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3856485820]Delightful Diegetics[/url] with multiplayer support.
@@ -27,7 +27,7 @@
 
 		[h2]Optional Mod Support[/h2]
 		[list]
-		[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3867287695]VT10[/url]:[/b] 40x14 IC10 serial terminal app on desktop Computers.
+		[*][b][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3867287695]VT10[/url]:[/b] 52x14 IC10 serial terminal app on desktop Computers.
 		[*][b]Cozy Living:[/b] Contraband-flashed Modified PC Motherboard with orbital Radio and TV apps on desktop Computers wired to Passive Speakers and a locked relay dish.
 		[/list]
 
@@ -40,6 +40,12 @@
 		[b]AI Disclosure:[/b] Designed and tested by me with human-made assets; AI is only used for C# coding assistance and every line is reviewed. If it breaks, yell at me and I'll fix it.
 	</Description>
 	<ChangeLog>
+		[h3]Version 1.0.2:[/h3]
+		[list]
+		[*]Updated optional VT10 terminal integration and Stationpedia reference to 52x14
+		[*]Updated bundled ScreenKit computer bezel alignment handling
+		[/list]
+
 		[h3]Version 1.0.1:[/h3]
 		[list]
 		[*]Updated the in-game Stationpedia guide (Recatek Workstations) and refreshed labels and prompts across workstation apps and cartridges

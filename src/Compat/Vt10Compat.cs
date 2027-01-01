@@ -106,7 +106,7 @@ public sealed class Vt10EmbeddedView : IDisposable {
 /// </summary>
 public static class Vt10Compat {
 	/// <summary>Default VT10 terminal column count.</summary>
-	public const int DefaultCols = 40;
+	public const int DefaultCols = 52;
 
 	/// <summary>Default VT10 terminal row count.</summary>
 	public const int DefaultRows = 14;

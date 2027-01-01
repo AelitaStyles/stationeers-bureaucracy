@@ -73,7 +73,7 @@ internal static class BureaucracyStationpediaRegistrar {
 			sb.AppendLine("- <b>Chat:</b> VHF radio text messaging across Comms Masts and linked Satellite Dishes.");
 		}
 		if (Compat.Vt10Compat.IsAvailable) {
-			sb.AppendLine("- <b>VT10:</b> 40x14 IC10 serial terminal on desktop Computers ({LINK:Vt10SerialTerminalsGuide;Recatek VT Terminals}).");
+			sb.AppendLine("- <b>VT10:</b> 52x14 IC10 serial terminal on desktop Computers ({LINK:Vt10SerialTerminalsGuide;Recatek VT Terminals}).");
 		}
 		if (Compat.CozyLivingCompat.IsAvailable) {
 			sb.Append("- <b>Radio & TV:</b> Orbital broadcast receivers on a ")

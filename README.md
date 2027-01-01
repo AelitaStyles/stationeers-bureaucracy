@@ -14,7 +14,7 @@ Workstation OS (`rOS`), formatted Data Disk storage, and Notebook/Calculator Tab
 - **Notes**: Markdown notes with interactive checklists (`- [ ]` / `- [x]`).
 - **Calculator**: Standard/scientific evaluator, Stationeers unit conversions, `PV = nRT` solver, 64-bit base converter, and `HASH("...")` lookup.
 - **Stationpedia**: Built-in reference browser.
-- **Optional**: VHF Chat (Loud & Clear), 40x14 IC10 serial terminal (VT10, desktop Computers), orbital Radio/TV (Cozy Living, `MotherboardPCModded` on desktop Computers).
+- **Optional**: VHF Chat (Loud & Clear), 52x14 IC10 serial terminal (VT10, desktop Computers), orbital Radio/TV (Cozy Living, `MotherboardPCModded` on desktop Computers).
 
 ## Storage & Sync
 - Per-volume sidecar files under `<WorldDir>/bureaucracy/` (outside `world.xml`; `*SaveData` holds metadata only).
