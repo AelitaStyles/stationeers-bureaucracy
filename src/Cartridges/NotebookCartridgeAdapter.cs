@@ -134,7 +134,8 @@ internal static class NotebookListHelper {
 
 	public static void UpdateEditTitle(NotebookCartridgeWidgets ui, string activePath, bool dirty) {
 		if (ui.NoteTitleLabel != null) {
-			ui.NoteTitleLabel.text = VfsPathHelper.GetLeafName(activePath) + (dirty ? " *" : string.Empty);
+			string formatted = BureaucracyUiHelpers.FormatFileName(VfsPathHelper.GetLeafName(activePath));
+			ui.NoteTitleLabel.text = dirty ? formatted + " *" : formatted;
 		}
 		if (ui.SaveBtn != null) {
 			BureaucracyUiHelpers.SetBtnVariant(ui.SaveBtn, dirty ? ScreenVariant.Accent : ScreenVariant.Neutral);
@@ -150,7 +151,7 @@ internal static class NotebookListHelper {
 				count++;
 				string path = entry.FullPath;
 				BureaucracyUiHelpers.CreateListRow(
-					listContent, entry.Name, () => onOpen(path),
+					listContent, BureaucracyUiHelpers.FormatFileName(entry.Name), () => onOpen(path),
 					rightTag: VfsPathHelper.FormatBytes(entry.SizeBytes), selected: false, height: 28f,
 					icon: BureaucracyIcons.FileDocument, iconColor: ScreenTheme.TextMuted);
 			}

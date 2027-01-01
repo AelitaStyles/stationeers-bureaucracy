@@ -98,6 +98,24 @@ internal static class BureaucracyUiHelpers {
 	/// <summary>Sets the visual variant on a UIKit button.</summary>
 	public static void SetBtnVariant(Button btn, ScreenVariant variant) => ScreenButtonBuilder.SetVariant(btn, variant);
 
+	/// <summary>
+	/// Formats a VFS filename with its trailing extension (such as <c>.md</c> or <c>.ic10</c>)
+	/// rendered in muted text while safely escaping any rich-text characters.
+	/// </summary>
+	public static string FormatFileName(string name, bool isDirectory = false, bool selected = false) {
+		if (string.IsNullOrEmpty(name)) {
+			return string.Empty;
+		}
+		int dot = isDirectory ? -1 : name.LastIndexOf('.');
+		if (dot <= 0 || dot >= name.Length - 1) {
+			return UiTextFormatter.EscapeRichText(name);
+		}
+		string stem = UiTextFormatter.EscapeRichText(name.Substring(0, dot));
+		string ext = UiTextFormatter.EscapeRichText(name.Substring(dot));
+		string extHex = selected ? "686E78" : ColorUtility.ToHtmlStringRGB(ScreenTheme.TextMuted);
+		return $"{stem}<color=#{extHex}>{ext}</color>";
+	}
+
 	/// <summary>Creates a selectable list row button with an optional left icon and right-aligned tag.</summary>
 	public static Button CreateListRow(
 		Transform parent,

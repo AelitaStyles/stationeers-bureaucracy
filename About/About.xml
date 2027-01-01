@@ -6,7 +6,7 @@
 	<ModID>stationeers-bureaucracy</ModID>
 	<Name>Bureaucracy</Name>
 	<Author>Snowy</Author>
-	<Version>1.0.2</Version>
+	<Version>1.0.3</Version>
 	<Description>[h1]Bureaucracy[/h1]
 
 		Workstation OS (rOS) for Computers and Laptops, removable Data Disk storage, and Notebook and Calculator Tablet cartridges. Built for [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3856485820]Delightful Diegetics[/url] with multiplayer support.
@@ -40,6 +40,12 @@
 		[b]AI Disclosure:[/b] Designed and tested by me with human-made assets; AI is only used for C# coding assistance and every line is reviewed. If it breaks, yell at me and I'll fix it.
 	</Description>
 	<ChangeLog>
+		[h3]Version 1.0.3:[/h3]
+		[list]
+		[*]Fixed Code app failing to discover IC housings on Modular Consoles Reloaded computers and lazily-bound vanilla computer data networks
+		[*]Rendered file extensions in muted text across Files and Notebook file lists
+		[/list]
+
 		[h3]Version 1.0.2:[/h3]
 		[list]
 		[*]Updated optional VT10 terminal integration and Stationpedia reference to 52x14

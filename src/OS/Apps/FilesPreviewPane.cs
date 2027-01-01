@@ -129,10 +129,11 @@ internal sealed class FilesPreviewPane {
 
 	private void LoadFilePreview(string volumeId, int quotaBytes, VfsEntryInfo file) {
 		Sprite fileIcon = BureaucracyIcons.ForVfsEntry(false, file.FullPath);
+		string formattedTitle = BureaucracyUiHelpers.FormatFileName(file.Name);
 		_icon.sprite = fileIcon;
 		_icon.color = ScreenTheme.TextPrimary;
 		_titleLabel.color = ScreenTheme.TextPrimary;
-		_titleLabel.text = file.Name;
+		_titleLabel.text = formattedTitle;
 		_metaLabel.text = VfsPathHelper.FormatBytes(file.SizeBytes);
 		ShowPreviewBody("Loading...", muted: true);
 
@@ -140,7 +141,7 @@ internal sealed class FilesPreviewPane {
 		VfsClientCache.RequestFile(volumeId, quotaBytes, file.FullPath, (_, found, content) => {
 			if (token != _loadToken || _previewText == null) return;
 			if (!found || string.IsNullOrEmpty(content)) {
-				ShowEmptyState(fileIcon, file.Name, VfsPathHelper.FormatBytes(file.SizeBytes), found ? "Empty file" : "File unavailable", activeTitle: true);
+				ShowEmptyState(fileIcon, formattedTitle, VfsPathHelper.FormatBytes(file.SizeBytes), found ? "Empty file" : "File unavailable", activeTitle: true);
 				return;
 			}
 			string body = content.Length > MaxPreviewChars

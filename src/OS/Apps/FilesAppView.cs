@@ -238,8 +238,9 @@ internal static class FilesListRenderer {
 			Sprite icon = BureaucracyIcons.ForVfsEntry(entry.IsDirectory, entry.FullPath);
 			Color iconTint = ResolveEntryTint(sel, entry.IsDirectory);
 			string sizeTag = entry.IsDirectory ? null : VfsPathHelper.FormatBytes(entry.SizeBytes);
+			string label = BureaucracyUiHelpers.FormatFileName(entry.Name, entry.IsDirectory, sel);
 			BureaucracyUiHelpers.CreateListRow(
-				listContent, entry.Name, () => onEntryClicked(entry),
+				listContent, label, () => onEntryClicked(entry),
 				rightTag: sizeTag, selected: sel, height: 25f, icon: icon, iconColor: iconTint);
 		}
 
